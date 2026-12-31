@@ -1,0 +1,140 @@
+{
+ "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+ "contentVersion": "1.0.0.0",
+ "parameters": {
+  "$connections": {"defaultValue": {}, "type": "Object"},
+  "$authentication": {"defaultValue": {}, "type": "SecureObject"}
+ },
+ "triggers": {
+  "Every_morning": {
+   "type": "Recurrence",
+   "recurrence": {
+    "frequency": "Day",
+    "interval": 1,
+    "timeZone": "W. Europe Standard Time",
+    "schedule": {"hours": ["8"], "minutes": [0]}
+   }
+  }
+ },
+ "actions": {
+  "Settings": {
+   "type": "Compose",
+   "description": "The only box you need to change. A larger number of hours is useful for testing.",
+   "inputs": {"team_id": 0, "email": "you@example.com", "hours_before_deadline": 24},
+   "runAfter": {}
+  },
+  "Get_FPL": {
+   "type": "Http",
+   "description": "All gameweeks, clubs and players.",
+   "inputs": {"method": "GET", "uri": "https://fantasy.premierleague.com/api/bootstrap-static/"},
+   "runAfter": {"Settings": ["Succeeded"]}
+  },
+  "Next_gameweek": {
+   "type": "Query",
+   "inputs": {"from": "@body('Get_FPL')?['events']", "where": "@equals(item()?['is_next'], true)"},
+   "runAfter": {"Get_FPL": ["Succeeded"]}
+  },
+  "Deadline": {
+   "type": "Compose",
+   "description": "After the last gameweek there is no next deadline. A date far away makes the flow stop quietly.",
+   "inputs": "@coalesce(first(body('Next_gameweek'))?['deadline_time'], '2099-01-01T00:00:00Z')",
+   "runAfter": {"Next_gameweek": ["Succeeded"]}
+  },
+  "Is_the_deadline_soon": {
+   "type": "If",
+   "expression": {
+    "and": [
+     {"greater": ["@ticks(outputs('Deadline'))", "@ticks(utcNow())"]},
+     {"lessOrEquals": ["@ticks(outputs('Deadline'))", "@ticks(addHours(utcNow(), outputs('Settings')['hours_before_deadline']))"]}
+    ]
+   },
+   "actions": {
+    "Get_fixtures": {
+     "type": "Http",
+     "inputs": {
+      "method": "GET",
+      "uri": "https://fantasy.premierleague.com/api/fixtures/",
+      "queries": {"event": "@{first(body('Next_gameweek'))['id']}"}
+     },
+     "runAfter": {}
+    },
+    "Get_my_team": {
+     "type": "Http",
+     "description": "The team as it was in the gameweek before. FPL does not show later transfers to others.",
+     "inputs": {
+      "method": "GET",
+      "uri": "https://fantasy.premierleague.com/api/entry/@{outputs('Settings')['team_id']}/event/@{sub(first(body('Next_gameweek'))['id'], 1)}/picks/"
+     },
+     "runAfter": {}
+    },
+    "My_player_numbers": {
+     "type": "Select",
+     "inputs": {"from": "@coalesce(body('Get_my_team')?['picks'], json('[]'))", "select": "@item()?['element']"},
+     "runAfter": {"Get_my_team": ["Succeeded", "Failed", "TimedOut"]}
+    },
+    "My_doubtful_players": {
+     "type": "Query",
+     "inputs": {
+      "from": "@body('Get_FPL')?['elements']",
+      "where": "@and(contains(body('My_player_numbers'), item()?['id']), not(equals(item()?['status'], 'a')))"
+     },
+     "runAfter": {"My_player_numbers": ["Succeeded"]}
+    },
+    "Player_lines": {
+     "type": "Select",
+     "inputs": {
+      "from": "@body('My_doubtful_players')",
+      "select": "@concat('<li><b>', item()?['web_name'], '</b>: ', item()?['news'], '</li>')"
+     },
+     "runAfter": {"My_doubtful_players": ["Succeeded"]}
+    },
+    "Club_pairs": {
+     "type": "Select",
+     "inputs": {
+      "from": "@body('Get_FPL')?['teams']",
+      "select": "@concat('\"', item()?['id'], '\":\"', item()?['name'], '\"')"
+     },
+     "runAfter": {}
+    },
+    "Club_names": {
+     "type": "Compose",
+     "description": "Fixtures only have club numbers. This makes one object to look the names up in, without a loop.",
+     "inputs": "@json(concat('{', join(body('Club_pairs'), ','), '}'))",
+     "runAfter": {"Club_pairs": ["Succeeded"]}
+    },
+    "Fixture_lines": {
+     "type": "Select",
+     "inputs": {
+      "from": "@body('Get_fixtures')",
+      "select": "@concat('<tr><td>', if(empty(item()?['kickoff_time']), 'Not decided', convertTimeZone(item()?['kickoff_time'], 'UTC', 'W. Europe Standard Time', 'ddd HH:mm')), '</td><td>', outputs('Club_names')[string(item()?['team_h'])], ' – ', outputs('Club_names')[string(item()?['team_a'])], '</td></tr>')"
+     },
+     "runAfter": {"Get_fixtures": ["Succeeded"], "Club_names": ["Succeeded"]}
+    },
+    "Email_text": {
+     "type": "Compose",
+     "inputs": "@concat('<h2>', first(body('Next_gameweek'))['name'], '</h2><p>Deadline: <b>', convertTimeZone(outputs('Deadline'), 'UTC', 'W. Europe Standard Time', 'dddd d MMMM HH:mm'), '</b></p><h3>Check these players</h3>', if(empty(body('My_player_numbers')), '<p>Your team could not be read. Check it yourself.</p>', if(empty(body('Player_lines')), '<p>Nobody in your team is injured, doubtful or suspended.</p>', concat('<ul>', join(body('Player_lines'), ''), '</ul>'))), '<h3>Fixtures</h3><table cellpadding=\"4\">', join(body('Fixture_lines'), ''), '</table>')",
+     "runAfter": {"Player_lines": ["Succeeded"], "Fixture_lines": ["Succeeded"]}
+    },
+    "Send_email": {
+     "type": "OpenApiConnection",
+     "inputs": {
+      "host": {
+       "connectionName": "shared_outlook",
+       "operationId": "SendEmailV2",
+       "apiId": "/providers/Microsoft.PowerApps/apis/shared_outlook"
+      },
+      "parameters": {
+       "emailMessage/To": "@outputs('Settings')['email']",
+       "emailMessage/Subject": "@concat('FPL deadline ', convertTimeZone(outputs('Deadline'), 'UTC', 'W. Europe Standard Time', 'dddd HH:mm'))",
+       "emailMessage/Body": "@outputs('Email_text')"
+      },
+      "authentication": "@parameters('$authentication')"
+     },
+     "runAfter": {"Email_text": ["Succeeded"]}
+    }
+   },
+   "else": {"actions": {}},
+   "runAfter": {"Deadline": ["Succeeded"]}
+  }
+ }
+}

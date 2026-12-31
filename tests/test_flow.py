@@ -1,0 +1,84 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from simulate import Flow
+
+DEFINITION = json.loads((Path(__file__).parent.parent / "flow.json").read_text(encoding="utf-8"))
+SETTINGS = {"team_id": 7, "email": "me@example.com", "hours_before_deadline": 24}
+FPL = {
+    "events": [{"id": 18, "name": "Gameweek 18", "is_next": False, "deadline_time": "2026-12-29T18:00:00Z"},
+               {"id": 19, "name": "Gameweek 19", "is_next": True, "deadline_time": "2027-01-01T18:30:00Z"}],
+    "teams": [{"id": 1, "name": "Arsenal"}, {"id": 18, "name": "Nott'm Forest"}],
+    "elements": [{"id": 5, "web_name": "Raya", "status": "a", "news": ""},
+                 {"id": 6, "web_name": "Wood", "status": "d", "news": "Knock - 75% chance of playing"},
+                 {"id": 8, "web_name": "Other", "status": "i", "news": "Not in my team"}],
+}
+FIXTURES = [{"team_h": 18, "team_a": 1, "kickoff_time": "2027-01-01T20:00:00Z"},
+            {"team_h": 1, "team_a": 18, "kickoff_time": None}]
+
+
+def run(now, fpl=FPL, team=(5, 6)):
+    calls = []
+
+    def get(url, queries):
+        calls.append((url.split("/api/")[1], queries))
+        if "bootstrap" in url:
+            return True, fpl
+        if "fixtures" in url:
+            return True, FIXTURES
+        if not team:
+            return False, {"detail": "Not found."}
+        return True, {"picks": [{"element": number} for number in team]}
+
+    return Flow(DEFINITION, get, now, SETTINGS).run(), calls
+
+
+def test_the_email():
+    sent, calls = run("2027-01-01T07:00:00Z")
+    assert calls[1:] == [("fixtures/", {"event": "19"}), ("entry/7/event/18/picks/", {})]
+    assert len(sent) == 1
+    assert sent[0]["emailMessage/To"] == "me@example.com"
+    assert sent[0]["emailMessage/Subject"] == "FPL deadline Friday 19:30"
+    text = sent[0]["emailMessage/Body"]
+    assert "Friday 1 January 19:30" in text, "Norwegian time, one hour after UTC in winter"
+    assert "<b>Wood</b>: Knock - 75% chance of playing" in text
+    assert "Raya" not in text and "Other" not in text
+    assert "Fri 21:00</td><td>Nott'm Forest – Arsenal" in text
+    assert "Not decided</td><td>Arsenal – Nott'm Forest" in text
+
+
+def test_summer_time():
+    fpl = {**FPL, "events": [{**FPL["events"][1], "deadline_time": "2027-04-10T10:00:00Z"}]}
+    assert run("2027-04-10T06:00:00Z", fpl)[0][0]["emailMessage/Subject"] == "FPL deadline Saturday 12:00"
+
+
+def test_one_email_for_each_deadline():
+    mornings = [f"2026-12-{day}T07:00:00Z" for day in (29, 30, 31)] + ["2027-01-01T07:00:00Z", "2027-01-02T07:00:00Z"]
+    assert [len(run(morning)[0]) for morning in mornings] == [0, 0, 0, 1, 0]
+
+
+def test_nothing_happens_after_the_last_gameweek():
+    fpl = {**FPL, "events": [{**event, "is_next": False} for event in FPL["events"]]}
+    sent, calls = run("2027-06-01T07:00:00Z", fpl)
+    assert sent == [] and len(calls) == 1
+
+
+def test_a_fit_team():
+    assert "Nobody in your team is injured" in run("2027-01-01T07:00:00Z", team=(5,))[0][0]["emailMessage/Body"]
+
+
+def test_a_team_that_cannot_be_read_is_not_called_fit():
+    text = run("2027-01-01T07:00:00Z", team=None)[0][0]["emailMessage/Body"]
+    assert "Your team could not be read" in text and "Nobody" not in text
+
+
+def test_the_file_has_no_private_settings():
+    assert DEFINITION["actions"]["Settings"]["inputs"] == {
+        "team_id": 0, "email": "you@example.com", "hours_before_deadline": 24}
+
+
+def test_unknown_functions_are_not_ignored():
+    with pytest.raises(KeyError):
+        Flow({}, None, "").expression("toUpper('a')")
