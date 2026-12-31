@@ -36,7 +36,14 @@ The app uses a second flow with the same steps, but it answers the app instead o
 
 A flow is hard to test in Power Automate, because you would have to wait for a real deadline. [`simulate.py`](simulate.py) runs the same flow files on a PC with made-up data and any date. It knows only what these flows use, and stops if it meets something else. The tests cover the cases above.
 
-The simulator is my own copy of how Power Automate behaves, so it does not replace a real run. The picture of the flow shows a real one. The app's screen has no automatic tests. I tried the published app with real data in a browser, not on a phone yet.
+The simulator is my own copy of how Power Automate behaves, so it does not replace a real run. The picture of the flow shows a real one. To run the tests:
+
+```
+python -m pip install -r requirements-dev.txt
+python -m pytest
+```
+
+The app's screen has no automatic tests. I tried the published app with real data on a PC, not on a phone yet.
 
 ## Use it yourself
 
