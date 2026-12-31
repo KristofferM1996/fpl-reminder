@@ -1,6 +1,6 @@
-"""Runs flow.json on this PC, so the logic can be tested without waiting for Power Automate.
+"""Runs a flow on this PC, so the logic can be tested without waiting for Power Automate.
 
-It knows only the actions and functions this flow uses, and stops if it meets anything else.
+It knows only the actions and functions these flows use, and stops if it meets anything else.
 """
 
 import json
@@ -90,6 +90,9 @@ class Flow:
 
     def _openapiconnection(self, _, action):
         self.sent.append(self.value(action["inputs"]["parameters"]))
+
+    def _response(self, _, action):
+        self.sent.append(self.value(action["inputs"]["body"]))
 
     def value(self, raw):
         if isinstance(raw, dict):

@@ -1,0 +1,189 @@
+- Background:
+    Control: Rectangle@2.3.0
+    Properties:
+      Fill: =RGBA(243, 245, 247, 1)
+      Height: =Parent.Height
+      Width: =Parent.Width
+      BorderThickness: =0
+- Header:
+    Control: Rectangle@2.3.0
+    Properties:
+      Fill: =RGBA(14, 61, 48, 1)
+      Height: =330
+      Width: =Parent.Width
+      BorderThickness: =0
+- Gameweek:
+    Control: Label@2.5.1
+    Properties:
+      Text: =If(IsBlank(Fpl), "FPL Reminder", Text(Fpl.gameweek))
+      Color: =RGBA(168, 224, 199, 1)
+      Size: =20
+      X: =40
+      Y: =36
+      Width: =440
+      Height: =50
+- Countdown:
+    Control: Label@2.5.1
+    Properties:
+      Text: |-
+        =With({Minutes: DateDiff(Now(), Deadline, TimeUnit.Minutes)},
+            If(
+                IsBlank(Deadline), "No deadline",
+                Minutes <= 0, "Deadline passed",
+                Minutes < 60, Minutes & " min left",
+                Minutes < 2880, RoundDown(Minutes / 60, 0) & " h " & Mod(Minutes, 60) & " min left",
+                RoundDown(Minutes / 1440, 0) & " days left"))
+      Color: =RGBA(255, 255, 255, 1)
+      FontWeight: =FontWeight.Bold
+      Size: =40
+      X: =40
+      Y: =92
+      Width: =560
+      Height: =100
+- DeadlineText:
+    Control: Label@2.5.1
+    Properties:
+      Text: =If(IsBlank(Deadline), "", "Deadline " & Text(Deadline, "dddd d mmmm hh:mm", "en-GB"))
+      Color: =RGBA(255, 255, 255, 1)
+      Size: =20
+      X: =40
+      Y: =200
+      Width: =560
+      Height: =50
+- Refresh:
+    Control: Classic/Button@2.2.0
+    Properties:
+      Text: =If(Loading, "Loading", "Refresh")
+      OnSelect: |-
+        =Set(Loading, true);
+        IfError(
+            Set(Fpl, ParseJSON(FPLAppData.Run().data));
+            Set(Deadline, If(IsBlank(Fpl.deadline), Blank(), DateTimeValue(Text(Fpl.deadline))));
+            ClearCollect(Players, ForAll(Table(Fpl.players), {Name: Text(ThisRecord.Value.name), Club: Text(ThisRecord.Value.club), News: Text(ThisRecord.Value.news), Chance: Value(ThisRecord.Value.chance)}));
+            ClearCollect(Fixtures, ForAll(Table(Fpl.fixtures), {Home: Text(ThisRecord.Value.home), Away: Text(ThisRecord.Value.away), Kickoff: If(Text(ThisRecord.Value.kickoff) = "", "Not decided", Text(DateTimeValue(Text(ThisRecord.Value.kickoff)), "ddd hh:mm", "en-GB"))})),
+            Notify("Could not get data from FPL. Try again.", NotificationType.Error));
+        Set(Loading, false)
+      DisplayMode: =If(Loading, DisplayMode.Disabled, DisplayMode.Edit)
+      Fill: =RGBA(0, 0, 0, 0)
+      HoverFill: =RGBA(255, 255, 255, 0.15)
+      Color: =RGBA(255, 255, 255, 1)
+      BorderColor: =RGBA(168, 224, 199, 1)
+      BorderThickness: =2
+      Size: =16
+      X: =460
+      Y: =34
+      Width: =140
+      Height: =56
+- PlayersTitle:
+    Control: Label@2.5.1
+    Properties:
+      Text: ="Check these players"
+      FontWeight: =FontWeight.Semibold
+      Size: =22
+      X: =40
+      Y: =350
+      Width: =560
+      Height: =54
+- PlayersNote:
+    Control: Label@2.5.1
+    Properties:
+      Text: |-
+        =If(IsBlank(Fpl), "Tap Refresh to get the latest news.",
+            !Boolean(Fpl.team_found), "Your team could not be read. Check it yourself.",
+            "Nobody in your team is injured, doubtful or suspended.")
+      Visible: =IsEmpty(Players)
+      Color: =RGBA(80, 88, 96, 1)
+      Size: =18
+      X: =40
+      Y: =406
+      Width: =560
+      Height: =90
+- PlayerList:
+    Control: Gallery@2.15.0
+    Variant: Vertical
+    Properties:
+      Items: =Players
+      X: =40
+      Y: =410
+      Width: =560
+      Height: =200
+      TemplateSize: =92
+      TemplatePadding: =4
+    Children:
+      - PlayerCard:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =RGBA(255, 255, 255, 1)
+            Width: =Parent.TemplateWidth
+            Height: =Parent.TemplateHeight
+            BorderThickness: =0
+      - PlayerName:
+          Control: Label@2.5.1
+          Properties:
+            Text: =ThisItem.Name & " (" & ThisItem.Club & ")"
+            FontWeight: =FontWeight.Semibold
+            Size: =18
+            X: =16
+            Y: =4
+            Width: =410
+            Height: =42
+      - PlayerNews:
+          Control: Label@2.5.1
+          Properties:
+            Text: =ThisItem.News
+            Color: =RGBA(80, 88, 96, 1)
+            Size: =15
+            X: =16
+            Y: =46
+            Width: =410
+            Height: =40
+      - PlayerChance:
+          Control: Label@2.5.1
+          Properties:
+            Text: =ThisItem.Chance & " %"
+            Color: =If(ThisItem.Chance = 0, RGBA(176, 32, 32, 1), RGBA(146, 84, 0, 1))
+            FontWeight: =FontWeight.Bold
+            Align: =Align.Right
+            Size: =22
+            X: =430
+            Y: =16
+            Width: =114
+            Height: =60
+- FixturesTitle:
+    Control: Label@2.5.1
+    Properties:
+      Text: ="Fixtures"
+      FontWeight: =FontWeight.Semibold
+      Size: =22
+      X: =40
+      Y: =620
+      Width: =560
+      Height: =54
+- FixtureList:
+    Control: Gallery@2.15.0
+    Variant: Vertical
+    Properties:
+      Items: =Fixtures
+      X: =40
+      Y: =678
+      Width: =560
+      Height: =450
+      TemplateSize: =44
+      TemplatePadding: =0
+    Children:
+      - FixtureTime:
+          Control: Label@2.5.1
+          Properties:
+            Text: =ThisItem.Kickoff
+            Color: =RGBA(80, 88, 96, 1)
+            Size: =16
+            Width: =140
+            Height: =Parent.TemplateHeight
+      - FixtureTeams:
+          Control: Label@2.5.1
+          Properties:
+            Text: =ThisItem.Home & " – " & ThisItem.Away
+            Size: =17
+            X: =140
+            Width: =420
+            Height: =Parent.TemplateHeight

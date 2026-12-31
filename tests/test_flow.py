@@ -5,21 +5,24 @@ import pytest
 
 from simulate import Flow
 
-DEFINITION = json.loads((Path(__file__).parent.parent / "flow.json").read_text(encoding="utf-8"))
+HERE = Path(__file__).parent.parent
+DEFINITION = json.loads((HERE / "flow.json").read_text(encoding="utf-8"))
+APP = json.loads((HERE / "app" / "flow.json").read_text(encoding="utf-8"))
 SETTINGS = {"team_id": 7, "email": "me@example.com", "hours_before_deadline": 24}
 FPL = {
     "events": [{"id": 18, "name": "Gameweek 18", "is_next": False, "deadline_time": "2026-12-29T18:00:00Z"},
                {"id": 19, "name": "Gameweek 19", "is_next": True, "deadline_time": "2027-01-01T18:30:00Z"}],
     "teams": [{"id": 1, "name": "Arsenal"}, {"id": 18, "name": "Nott'm Forest"}],
     "elements": [{"id": 5, "web_name": "Raya", "status": "a", "news": ""},
-                 {"id": 6, "web_name": "Wood", "status": "d", "news": "Knock - 75% chance of playing"},
+                 {"id": 6, "web_name": "Wood", "status": "d", "news": "Knock - 75% chance of playing",
+                  "team": 18, "chance_of_playing_next_round": 75},
                  {"id": 8, "web_name": "Other", "status": "i", "news": "Not in my team"}],
 }
 FIXTURES = [{"team_h": 18, "team_a": 1, "kickoff_time": "2027-01-01T20:00:00Z"},
             {"team_h": 1, "team_a": 18, "kickoff_time": None}]
 
 
-def run(now, fpl=FPL, team=(5, 6)):
+def run(now, fpl=FPL, team=(5, 6), definition=DEFINITION):
     calls = []
 
     def get(url, queries):
@@ -32,7 +35,7 @@ def run(now, fpl=FPL, team=(5, 6)):
             return False, {"detail": "Not found."}
         return True, {"picks": [{"element": number} for number in team]}
 
-    return Flow(DEFINITION, get, now, SETTINGS).run(), calls
+    return Flow(definition, get, now, SETTINGS).run(), calls
 
 
 def test_the_email():
@@ -77,6 +80,24 @@ def test_a_team_that_cannot_be_read_is_not_called_fit():
 def test_the_file_has_no_private_settings():
     assert DEFINITION["actions"]["Settings"]["inputs"] == {
         "team_id": 0, "email": "you@example.com", "hours_before_deadline": 24}
+    assert APP["actions"]["Settings"]["inputs"] == {"team_id": 0}
+
+
+def app_data(**options):
+    return json.loads(run("2026-12-31T07:00:00Z", definition=APP, **options)[0][0]["data"])
+
+
+def test_the_app_gets_everything_it_shows():
+    assert app_data() == {
+        "gameweek": "Gameweek 19", "deadline": "2027-01-01T18:30:00Z", "team_found": True,
+        "players": [{"name": "Wood", "club": "Nott'm Forest", "news": "Knock - 75% chance of playing", "chance": 75}],
+        "fixtures": [{"kickoff": "2027-01-01T20:00:00Z", "home": "Nott'm Forest", "away": "Arsenal"},
+                     {"kickoff": "", "home": "Arsenal", "away": "Nott'm Forest"}]}
+
+
+def test_the_app_can_tell_a_fit_team_from_a_missing_one():
+    assert app_data(team=(5,))["team_found"] is True and app_data(team=(5,))["players"] == []
+    assert app_data(team=None)["team_found"] is False
 
 
 def test_unknown_functions_are_not_ignored():

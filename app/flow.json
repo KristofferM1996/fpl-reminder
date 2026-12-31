@@ -1,0 +1,221 @@
+{
+ "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+ "contentVersion": "1.0.0.0",
+ "parameters": {
+  "$connections": {
+   "defaultValue": {},
+   "type": "Object"
+  },
+  "$authentication": {
+   "defaultValue": {},
+   "type": "SecureObject"
+  }
+ },
+ "triggers": {
+  "The_app_asks": {
+   "type": "Request",
+   "kind": "PowerAppV2",
+   "inputs": {
+    "schema": {
+     "type": "object",
+     "properties": {},
+     "required": []
+    }
+   }
+  }
+ },
+ "actions": {
+  "Settings": {
+   "type": "Compose",
+   "description": "The team shown in the app.",
+   "inputs": {
+    "team_id": 0
+   },
+   "runAfter": {}
+  },
+  "Get_FPL": {
+   "type": "Http",
+   "description": "All gameweeks, clubs and players.",
+   "inputs": {
+    "method": "GET",
+    "uri": "https://fantasy.premierleague.com/api/bootstrap-static/"
+   },
+   "runAfter": {
+    "Settings": [
+     "Succeeded"
+    ]
+   }
+  },
+  "Next_gameweek": {
+   "type": "Query",
+   "inputs": {
+    "from": "@body('Get_FPL')?['events']",
+    "where": "@equals(item()?['is_next'], true)"
+   },
+   "runAfter": {
+    "Get_FPL": [
+     "Succeeded"
+    ]
+   }
+  },
+  "Get_fixtures": {
+   "type": "Http",
+   "inputs": {
+    "method": "GET",
+    "uri": "https://fantasy.premierleague.com/api/fixtures/",
+    "queries": {
+     "event": "@{first(body('Next_gameweek'))['id']}"
+    }
+   },
+   "runAfter": {
+    "Next_gameweek": [
+     "Succeeded"
+    ]
+   }
+  },
+  "Get_my_team": {
+   "type": "Http",
+   "description": "The team as it was in the gameweek before. FPL does not show later transfers to others.",
+   "inputs": {
+    "method": "GET",
+    "uri": "https://fantasy.premierleague.com/api/entry/@{outputs('Settings')['team_id']}/event/@{sub(first(body('Next_gameweek'))['id'], 1)}/picks/"
+   },
+   "runAfter": {
+    "Next_gameweek": [
+     "Succeeded"
+    ]
+   }
+  },
+  "My_player_numbers": {
+   "type": "Select",
+   "inputs": {
+    "from": "@coalesce(body('Get_my_team')?['picks'], json('[]'))",
+    "select": "@item()?['element']"
+   },
+   "runAfter": {
+    "Get_my_team": [
+     "Succeeded",
+     "Failed",
+     "TimedOut"
+    ]
+   }
+  },
+  "My_doubtful_players": {
+   "type": "Query",
+   "inputs": {
+    "from": "@body('Get_FPL')?['elements']",
+    "where": "@and(contains(body('My_player_numbers'), item()?['id']), not(equals(item()?['status'], 'a')))"
+   },
+   "runAfter": {
+    "My_player_numbers": [
+     "Succeeded"
+    ]
+   }
+  },
+  "Club_pairs": {
+   "type": "Select",
+   "inputs": {
+    "from": "@body('Get_FPL')?['teams']",
+    "select": "@concat('\"', item()?['id'], '\":\"', item()?['name'], '\"')"
+   },
+   "runAfter": {
+    "Next_gameweek": [
+     "Succeeded"
+    ]
+   }
+  },
+  "Club_names": {
+   "type": "Compose",
+   "description": "Fixtures only have club numbers. This makes one object to look the names up in, without a loop.",
+   "inputs": "@json(concat('{', join(body('Club_pairs'), ','), '}'))",
+   "runAfter": {
+    "Club_pairs": [
+     "Succeeded"
+    ]
+   }
+  },
+  "Players": {
+   "type": "Select",
+   "inputs": {
+    "from": "@body('My_doubtful_players')",
+    "select": {
+     "name": "@item()?['web_name']",
+     "club": "@outputs('Club_names')[string(item()?['team'])]",
+     "news": "@item()?['news']",
+     "chance": "@coalesce(item()?['chance_of_playing_next_round'], 0)"
+    }
+   },
+   "runAfter": {
+    "My_doubtful_players": [
+     "Succeeded"
+    ],
+    "Club_names": [
+     "Succeeded"
+    ]
+   }
+  },
+  "Fixtures": {
+   "type": "Select",
+   "inputs": {
+    "from": "@body('Get_fixtures')",
+    "select": {
+     "kickoff": "@coalesce(item()?['kickoff_time'], '')",
+     "home": "@outputs('Club_names')[string(item()?['team_h'])]",
+     "away": "@outputs('Club_names')[string(item()?['team_a'])]"
+    }
+   },
+   "runAfter": {
+    "Get_fixtures": [
+     "Succeeded"
+    ],
+    "Club_names": [
+     "Succeeded"
+    ]
+   }
+  },
+  "App_data": {
+   "type": "Compose",
+   "inputs": {
+    "gameweek": "@first(body('Next_gameweek'))?['name']",
+    "deadline": "@first(body('Next_gameweek'))?['deadline_time']",
+    "team_found": "@not(empty(body('My_player_numbers')))",
+    "players": "@body('Players')",
+    "fixtures": "@body('Fixtures')"
+   },
+   "runAfter": {
+    "Players": [
+     "Succeeded"
+    ],
+    "Fixtures": [
+     "Succeeded"
+    ]
+   }
+  },
+  "Answer_the_app": {
+   "type": "Response",
+   "kind": "PowerApp",
+   "inputs": {
+    "statusCode": 200,
+    "body": {
+     "data": "@string(outputs('App_data'))"
+    },
+    "schema": {
+     "type": "object",
+     "properties": {
+      "data": {
+       "title": "data",
+       "type": "string",
+       "x-ms-content-hint": "TEXT",
+       "x-ms-dynamically-added": true
+      }
+     }
+    }
+   },
+   "runAfter": {
+    "App_data": [
+     "Succeeded"
+    ]
+   }
+  }
+ }
+}
