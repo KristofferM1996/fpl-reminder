@@ -26,7 +26,7 @@
     Control: Label@2.5.1
     Properties:
       Text: |-
-        =With({Minutes: DateDiff(Now(), Deadline, TimeUnit.Minutes)},
+        =With({Minutes: DateDiff(Coalesce(CurrentTime, Now()), Deadline, TimeUnit.Minutes)},
             If(
                 IsBlank(Deadline), "No deadline",
                 Minutes <= 0, "Deadline passed",
@@ -106,7 +106,7 @@
       X: =40
       Y: =410
       Width: =560
-      Height: =200
+      Height: =Max(1, Min(CountRows(Players), 5)) * 96 + 8
       TemplateSize: =92
       TemplatePadding: =4
     Children:
@@ -156,7 +156,7 @@
       FontWeight: =FontWeight.Semibold
       Size: =22
       X: =40
-      Y: =620
+      Y: =PlayerList.Y + PlayerList.Height + 20
       Width: =560
       Height: =54
 - FixtureList:
@@ -165,9 +165,9 @@
     Properties:
       Items: =Fixtures
       X: =40
-      Y: =678
+      Y: =FixturesTitle.Y + FixturesTitle.Height + 4
       Width: =560
-      Height: =450
+      Height: =Parent.Height - Self.Y - 8
       TemplateSize: =44
       TemplatePadding: =0
     Children:
@@ -187,3 +187,11 @@
             X: =140
             Width: =420
             Height: =Parent.TemplateHeight
+- Clock:
+    Control: Timer@2.1.0
+    Properties:
+      AutoStart: =true
+      Repeat: =true
+      Duration: =10000
+      OnTimerEnd: =Set(CurrentTime, Now())
+      Visible: =false

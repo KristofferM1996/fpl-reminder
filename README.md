@@ -34,7 +34,7 @@ The email flow runs in the cloud every morning at 8. If the deadline is less tha
 3. Get my team and the fixtures, and keep the players who are injured, doubtful or suspended.
 4. Write the email and send it.
 
-The app uses a second flow with the same steps, but it answers the app instead of sending an email. The app asks for new data when it opens and when I tap **Refresh**.
+The app uses a second flow with the same steps, but it answers the app instead of sending an email. The app asks for new data when it opens and when I tap **Refresh**. A timer keeps the countdown moving in between.
 
 ## Choices I can explain
 
@@ -49,7 +49,7 @@ The app uses a second flow with the same steps, but it answers the app instead o
 
 A flow is hard to test in Power Automate, because you would have to wait for a real deadline. [`simulate.py`](simulate.py) runs the same flow files on a PC with made-up data and any date. It knows only what these flows use, and stops if it meets something else. The tests cover the cases above.
 
-The simulator is my own copy of how Power Automate behaves, so it does not replace a real run. The picture above shows the first one. The app's screen has no automatic tests. I tried it with real data in the Power Apps editor, not on a phone yet.
+The simulator is my own copy of how Power Automate behaves, so it does not replace a real run. The picture above shows the first one. The app's screen has no automatic tests. I tried the published app with real data in a browser, not on a phone yet.
 
 ## Use it yourself
 
