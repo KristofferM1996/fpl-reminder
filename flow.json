@@ -84,7 +84,7 @@
      "type": "Select",
      "inputs": {
       "from": "@body('My_doubtful_players')",
-      "select": "@concat('<li><b>', item()?['web_name'], '</b>: ', item()?['news'], '</li>')"
+      "select": "@concat('<tr><td style=\"padding:12px 0;border-bottom:1px solid #dbe2d8\"><b>', item()?['web_name'], '</b><br><span style=\"color:#56635b\">', item()?['news'], '</span></td><td align=\"right\" style=\"padding:12px 0;border-bottom:1px solid #dbe2d8;font-size:18px;color:', if(equals(coalesce(item()?['chance_of_playing_next_round'], 0), 0), '#9b1c1c', '#734600'), '\"><b>', coalesce(item()?['chance_of_playing_next_round'], 0), ' %</b></td></tr>')"
      },
      "runAfter": {"My_doubtful_players": ["Succeeded"]}
     },
@@ -106,13 +106,13 @@
      "type": "Select",
      "inputs": {
       "from": "@body('Get_fixtures')",
-      "select": "@concat('<tr><td>', if(empty(item()?['kickoff_time']), 'Not decided', convertTimeZone(item()?['kickoff_time'], 'UTC', 'W. Europe Standard Time', 'ddd HH:mm')), '</td><td>', outputs('Club_names')[string(item()?['team_h'])], ' – ', outputs('Club_names')[string(item()?['team_a'])], '</td></tr>')"
+      "select": "@concat('<tr><td style=\"padding:6px 0;color:#56635b;width:100px\">', if(empty(item()?['kickoff_time']), 'Not decided', convertTimeZone(item()?['kickoff_time'], 'UTC', 'W. Europe Standard Time', 'ddd HH:mm')), '</td><td style=\"padding:6px 0\">', outputs('Club_names')[string(item()?['team_h'])], ' – ', outputs('Club_names')[string(item()?['team_a'])], '</td></tr>')"
      },
      "runAfter": {"Get_fixtures": ["Succeeded"], "Club_names": ["Succeeded"]}
     },
     "Email_text": {
      "type": "Compose",
-     "inputs": "@concat('<h2>', first(body('Next_gameweek'))['name'], '</h2><p>Deadline: <b>', convertTimeZone(outputs('Deadline'), 'UTC', 'W. Europe Standard Time', 'dddd d MMMM HH:mm'), '</b></p><h3>Check these players</h3>', if(empty(body('My_player_numbers')), '<p>Your team could not be read. Check it yourself.</p>', if(empty(body('Player_lines')), '<p>Nobody in your team is injured, doubtful or suspended.</p>', concat('<ul>', join(body('Player_lines'), ''), '</ul>'))), '<h3>Fixtures</h3><table cellpadding=\"4\">', join(body('Fixture_lines'), ''), '</table>')",
+     "inputs": "@concat('<div style=\"max-width:560px;font-family:Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.4;color:#14201a\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td bgcolor=\"#0f4229\" style=\"padding:24px;color:#ffffff\"><span style=\"color:#b9d8c4\">', first(body('Next_gameweek'))['name'], ' deadline</span><br><b style=\"font-size:26px\">', convertTimeZone(outputs('Deadline'), 'UTC', 'W. Europe Standard Time', 'dddd d MMMM HH:mm'), '</b></td></tr></table><h3 style=\"margin:26px 0 6px;font-size:18px\">Check these players</h3>', if(empty(body('My_player_numbers')), '<p>Your team could not be read. Check it yourself.</p>', if(empty(body('Player_lines')), '<p>Everyone in your team is fit and available.</p>', concat('<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"font-size:15px\">', join(body('Player_lines'), ''), '</table>'))), '<h3 style=\"margin:26px 0 6px;font-size:18px\">Fixtures</h3><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"font-size:15px\">', join(body('Fixture_lines'), ''), '</table><p style=\"margin:26px 0\"><a href=\"https://fantasy.premierleague.com/transfers\" style=\"color:#14703f\"><b>Open my team in FPL</b></a></p></div>')",
      "runAfter": {"Player_lines": ["Succeeded"], "Fixture_lines": ["Succeeded"]}
     },
     "Send_email": {

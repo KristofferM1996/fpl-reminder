@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -46,10 +47,10 @@ def test_the_email():
     assert sent[0]["emailMessage/Subject"] == "FPL deadline Friday 19:30"
     text = sent[0]["emailMessage/Body"]
     assert "Friday 1 January 19:30" in text, "Norwegian time, one hour after UTC in winter"
-    assert "<b>Wood</b>: Knock - 75% chance of playing" in text
+    assert "<b>Wood</b>" in text and "Knock - 75% chance of playing" in text and "<b>75 %</b>" in text
     assert "Raya" not in text and "Other" not in text
-    assert "Fri 21:00</td><td>Nott'm Forest – Arsenal" in text
-    assert "Not decided</td><td>Arsenal – Nott'm Forest" in text
+    rows = re.sub("<[^>]+>", "|", text)
+    assert "|Fri 21:00||Nott'm Forest – Arsenal|" in rows and "|Not decided||Arsenal – Nott'm Forest|" in rows
 
 
 def test_summer_time():
@@ -69,12 +70,12 @@ def test_nothing_happens_after_the_last_gameweek():
 
 
 def test_a_fit_team():
-    assert "Nobody in your team is injured" in run("2027-01-01T07:00:00Z", team=(5,))[0][0]["emailMessage/Body"]
+    assert "Everyone in your team is fit" in run("2027-01-01T07:00:00Z", team=(5,))[0][0]["emailMessage/Body"]
 
 
 def test_a_team_that_cannot_be_read_is_not_called_fit():
     text = run("2027-01-01T07:00:00Z", team=None)[0][0]["emailMessage/Body"]
-    assert "Your team could not be read" in text and "Nobody" not in text
+    assert "Your team could not be read" in text and "Everyone" not in text
 
 
 def test_the_file_has_no_private_settings():
@@ -98,6 +99,11 @@ def test_the_app_gets_everything_it_shows():
 def test_the_app_can_tell_a_fit_team_from_a_missing_one():
     assert app_data(team=(5,))["team_found"] is True and app_data(team=(5,))["players"] == []
     assert app_data(team=None)["team_found"] is False
+
+
+def test_every_club_in_the_app_has_a_shirt():
+    screen = (HERE / "app" / "screen.yaml").read_text(encoding="utf-8")
+    assert len(set(re.findall(r'{Club: "([^"]+)", Body', screen)) - {"Other"}) == 20
 
 
 def test_unknown_functions_are_not_ignored():
