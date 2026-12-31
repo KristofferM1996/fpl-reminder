@@ -45,6 +45,7 @@ def test_the_email():
     assert len(sent) == 1
     assert sent[0]["emailMessage/To"] == "me@example.com"
     assert sent[0]["emailMessage/Subject"] == "FPL deadline Friday 19:30"
+    assert sent[0]["emailMessage/Importance"] == "Normal"
     text = sent[0]["emailMessage/Body"]
     assert "Friday 1 January 19:30" in text, "Norwegian time, one hour after UTC in winter"
     assert "<b>Wood</b>" in text and "Knock - 75% chance of playing" in text and "<b>75 %</b>" in text

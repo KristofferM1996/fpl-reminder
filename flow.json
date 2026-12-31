@@ -126,7 +126,8 @@
       "parameters": {
        "emailMessage/To": "@outputs('Settings')['email']",
        "emailMessage/Subject": "@concat('FPL deadline ', convertTimeZone(outputs('Deadline'), 'UTC', 'W. Europe Standard Time', 'dddd HH:mm'))",
-       "emailMessage/Body": "@outputs('Email_text')"
+       "emailMessage/Body": "@outputs('Email_text')",
+       "emailMessage/Importance": "Normal"
       },
       "authentication": "@parameters('$authentication')"
      },
