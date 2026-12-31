@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/KristofferM1996/fpl-reminder/actions/workflows/tests.yml/badge.svg)](https://github.com/KristofferM1996/fpl-reminder/actions/workflows/tests.yml)
 
-**An email before every Fantasy Premier League deadline, and a phone app I can check at any time. Both tell me who in my team is injured. Built in Power Automate and Power Apps.**
+**An email before every Fantasy Premier League deadline, and a small phone app with the same information. Both tell me who in my team is injured. Built in Power Automate and Power Apps.**
 
 <img src="docs/app.png" alt="The app shows 25 hours and 35 minutes left, two players to check and the fixtures" width="300">
 
@@ -49,11 +49,11 @@ The app uses a second flow with the same steps, but it answers the app instead o
 
 A flow is hard to test in Power Automate, because you would have to wait for a real deadline. [`simulate.py`](simulate.py) runs the same flow files on a PC with made-up data and any date. It knows only what these flows use, and stops if it meets something else. The tests cover the cases above.
 
-The simulator is my own copy of how Power Automate behaves, so it does not replace a real run. The picture above shows the first one. The app's screen has no automatic tests. I tried it in Power Apps with real data.
+The simulator is my own copy of how Power Automate behaves, so it does not replace a real run. The picture above shows the first one. The app's screen has no automatic tests. I tried it with real data in the Power Apps editor, not on a phone yet.
 
 ## Use it yourself
 
-You need Python 3.12 or newer, and a Power Automate license that includes the HTTP action. That action is premium. I use the free trial.
+You need Python 3.12 or newer, and a Power Automate license that includes the HTTP action. That action is premium, so the app needs a Power Apps license too. I use the free trials.
 
 ```
 python build.py --team 123456
@@ -76,6 +76,6 @@ For the app:
 
 - FPL shows others the team from the last gameweek. Transfers made after that are not included.
 - FPL's API is public but has no documentation, so it can change without notice.
-- The flows and the app stop when the trial ends, unless there is a license.
+- The flows and the app stop when the trials end, unless there is a license.
 
 The code was written with AI coding agents. Not connected to the Premier League.
