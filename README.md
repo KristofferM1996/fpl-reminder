@@ -6,7 +6,7 @@
 
 <img src="docs/fpl-reminder.png" alt="The email and the app side by side, with the deadline, two players to check and the fixtures">
 
-*The deadline and fixtures are real. The two players are examples, so my own team is not shown. The email comes from the simulator described below.*
+*The deadline and fixtures are real. The two injuries are made up, so my own team is not shown. Both pictures come from [the web page](https://kristofferm1996.github.io/fpl-reminder/), and the app there is a copy of the one in Power Apps.*
 
 The email flow runs in the cloud every morning at 8 and writes to me when the deadline is less than 24 hours away.
 
