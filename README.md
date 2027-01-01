@@ -64,4 +64,4 @@ The app's screen has no automatic tests. I tried the published app with real dat
 - FPL's API is public but has no documentation, so it can change without notice.
 - The flows and the app stop when the trials end, unless there is a licence.
 
-The code was written with AI coding agents. Not connected to the Premier League.
+The code was written with AI coding agents. [MIT licence](LICENSE). The fonts have [their own licences](site/fonts/). Not connected to the Premier League.
