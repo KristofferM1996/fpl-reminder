@@ -2,17 +2,17 @@
 
 [![Tests](https://github.com/KristofferM1996/fpl-reminder/actions/workflows/tests.yml/badge.svg)](https://github.com/KristofferM1996/fpl-reminder/actions/workflows/tests.yml)
 
-**An email before every Fantasy Premier League deadline, and a phone app with the same information. Both show who in my team is injured. Built in Power Automate and Power Apps.**
-
-<img src="docs/fpl-reminder.png" alt="The email and the app side by side, with the deadline, two players to check and the fixtures">
-
-*The deadline and fixtures are real. The two injuries are made up, so my own team is not shown. Both pictures come from [the web page](https://kristofferm1996.github.io/fpl-reminder/), and the app there is a copy of the one in Power Apps.*
+**An email before every Fantasy Premier League deadline, and a phone app, that tell me who in my team is injured.**
 
 The email flow runs in the cloud every morning at 8 and writes to me when the deadline is less than 24 hours away.
 
 ## [Injure a player, and see the email change](https://kristofferm1996.github.io/fpl-reminder/)
 
 The page runs the same flow files in your browser, so you do not need a Microsoft account. You can also open each step and see its result.
+
+<img src="docs/fpl-reminder.png" alt="The email and the app side by side, with the deadline, two players to check and the fixtures">
+
+*The deadline and fixtures are real. The two injuries are made up, so my own team is not shown. Both pictures come from [the web page](https://kristofferm1996.github.io/fpl-reminder/), and the app there is a copy of the one in Power Apps.*
 
 `Power Automate` · `Power Apps` · `Power Fx` · `REST API` · `JSON` · `Outlook.com` · `Python` · `GitHub Actions`
 
@@ -27,7 +27,11 @@ The page runs the same flow files in your browser, so you do not need a Microsof
 
 The app uses a second flow with the same steps, but it answers the app instead of sending an email. The app asks for new data when it opens and when I tap **Refresh**. A timer keeps the countdown moving in between.
 
-## Choices I can explain
+## Try it
+
+You need a Power Automate licence that includes the HTTP action, and a Power Apps licence for the app. I use the free trials. [The setup guide](docs/setup.md) has the steps.
+
+## Choices worth explaining
 
 - **No loops.** `Filter array` and `Select` go through all the players in one step each. A loop would use one action for every player.
 - **If my team cannot be read, the email says so.** It must not say that everyone is fit just because the list is empty.
@@ -37,7 +41,7 @@ The app uses a second flow with the same steps, but it answers the app instead o
 - **The app does not talk to FPL itself.** The flow gets almost 2 MB from FPL and sends the app only what it shows.
 - **The flows and the app are text files.** [`flow.json`](flow.json), [`app/flow.json`](app/flow.json) and [`app/screen.yaml`](app/screen.yaml) show every step and formula, so changes can be reviewed like other code.
 
-## Testing a flow
+## Tests
 
 A flow is hard to test in Power Automate, because you would have to wait for a real deadline. [`simulate.py`](simulate.py) runs the same flow files on a PC with made-up data and any date. It knows only what these flows use, and stops if it meets something else. The tests cover the cases above.
 
@@ -52,16 +56,12 @@ The web page uses the simulator with a small saved copy of FPL's data. `scripts/
 
 The app's screen has no automatic tests. I tried the published app with real data on a PC, not on a phone yet.
 
-## Use it yourself
-
-You need a Power Automate license that includes the HTTP action, and a Power Apps license for the app. I use the free trials. [The setup guide](docs/setup.md) has the steps.
-
 ## Limits
 
 - The colours for a promoted club must be added in `app/screen.yaml`, and `scripts/make_pictures.py` must run again.
 - FPL shows others the team from the last gameweek. Transfers made after that are not included.
 - After the last gameweek, the app shows an error message until FPL opens the next season.
 - FPL's API is public but has no documentation, so it can change without notice.
-- The flows and the app stop when the trials end, unless there is a license.
+- The flows and the app stop when the trials end, unless there is a licence.
 
 The code was written with AI coding agents. Not connected to the Premier League.
