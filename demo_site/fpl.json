@@ -1,0 +1,301 @@
+{
+ "events": [
+  {
+   "id": 20,
+   "name": "Gameweek 20",
+   "deadline_time": "2027-01-05T18:00:00Z"
+  },
+  {
+   "id": 21,
+   "name": "Gameweek 21",
+   "deadline_time": "2027-01-16T11:00:00Z"
+  }
+ ],
+ "teams": [
+  {
+   "id": 1,
+   "code": 3,
+   "name": "Arsenal"
+  },
+  {
+   "id": 2,
+   "code": 7,
+   "name": "Aston Villa"
+  },
+  {
+   "id": 3,
+   "code": 91,
+   "name": "Bournemouth"
+  },
+  {
+   "id": 4,
+   "code": 94,
+   "name": "Brentford"
+  },
+  {
+   "id": 5,
+   "code": 36,
+   "name": "Brighton"
+  },
+  {
+   "id": 6,
+   "code": 8,
+   "name": "Chelsea"
+  },
+  {
+   "id": 7,
+   "code": 9,
+   "name": "Coventry City"
+  },
+  {
+   "id": 8,
+   "code": 31,
+   "name": "Crystal Palace"
+  },
+  {
+   "id": 9,
+   "code": 11,
+   "name": "Everton"
+  },
+  {
+   "id": 10,
+   "code": 54,
+   "name": "Fulham"
+  },
+  {
+   "id": 11,
+   "code": 88,
+   "name": "Hull City"
+  },
+  {
+   "id": 12,
+   "code": 40,
+   "name": "Ipswich Town"
+  },
+  {
+   "id": 13,
+   "code": 2,
+   "name": "Leeds"
+  },
+  {
+   "id": 14,
+   "code": 14,
+   "name": "Liverpool"
+  },
+  {
+   "id": 15,
+   "code": 43,
+   "name": "Man City"
+  },
+  {
+   "id": 16,
+   "code": 1,
+   "name": "Man Utd"
+  },
+  {
+   "id": 17,
+   "code": 4,
+   "name": "Newcastle"
+  },
+  {
+   "id": 18,
+   "code": 17,
+   "name": "Nott'm Forest"
+  },
+  {
+   "id": 19,
+   "code": 6,
+   "name": "Spurs"
+  },
+  {
+   "id": 20,
+   "code": 56,
+   "name": "Sunderland"
+  }
+ ],
+ "elements": [
+  {
+   "id": 1,
+   "web_name": "Raya",
+   "team": 1,
+   "team_code": 3,
+   "element_type": 1
+  },
+  {
+   "id": 115,
+   "web_name": "De Cuyper",
+   "team": 5,
+   "team_code": 36,
+   "element_type": 2
+  },
+  {
+   "id": 8,
+   "web_name": "Calafiori",
+   "team": 1,
+   "team_code": 3,
+   "element_type": 2
+  },
+  {
+   "id": 4,
+   "web_name": "Gabriel",
+   "team": 1,
+   "team_code": 3,
+   "element_type": 2
+  },
+  {
+   "id": 112,
+   "web_name": "Van Hecke",
+   "team": 19,
+   "team_code": 6,
+   "element_type": 2
+  },
+  {
+   "id": 124,
+   "web_name": "Groß",
+   "team": 5,
+   "team_code": 36,
+   "element_type": 3
+  },
+  {
+   "id": 40,
+   "web_name": "Rogers",
+   "team": 6,
+   "team_code": 8,
+   "element_type": 3
+  },
+  {
+   "id": 366,
+   "web_name": "Wirtz",
+   "team": 14,
+   "team_code": 14,
+   "element_type": 3
+  },
+  {
+   "id": 453,
+   "web_name": "Barnes",
+   "team": 17,
+   "team_code": 4,
+   "element_type": 3
+  },
+  {
+   "id": 411,
+   "web_name": "Haaland",
+   "team": 15,
+   "team_code": 43,
+   "element_type": 4
+  },
+  {
+   "id": 165,
+   "web_name": "João Pedro",
+   "team": 6,
+   "team_code": 8,
+   "element_type": 4
+  }
+ ],
+ "fixtures": {
+  "20": [
+   {
+    "team_h": 1,
+    "team_a": 4,
+    "kickoff_time": "2027-01-05T19:30:00Z"
+   },
+   {
+    "team_h": 5,
+    "team_a": 3,
+    "kickoff_time": "2027-01-05T19:30:00Z"
+   },
+   {
+    "team_h": 9,
+    "team_a": 2,
+    "kickoff_time": "2027-01-05T19:30:00Z"
+   },
+   {
+    "team_h": 18,
+    "team_a": 11,
+    "kickoff_time": "2027-01-05T19:30:00Z"
+   },
+   {
+    "team_h": 20,
+    "team_a": 14,
+    "kickoff_time": "2027-01-05T20:15:00Z"
+   },
+   {
+    "team_h": 8,
+    "team_a": 6,
+    "kickoff_time": "2027-01-06T19:30:00Z"
+   },
+   {
+    "team_h": 10,
+    "team_a": 19,
+    "kickoff_time": "2027-01-06T19:30:00Z"
+   },
+   {
+    "team_h": 12,
+    "team_a": 7,
+    "kickoff_time": "2027-01-06T19:30:00Z"
+   },
+   {
+    "team_h": 13,
+    "team_a": 15,
+    "kickoff_time": "2027-01-06T20:15:00Z"
+   },
+   {
+    "team_h": 16,
+    "team_a": 17,
+    "kickoff_time": "2027-01-07T20:00:00Z"
+   }
+  ],
+  "21": [
+   {
+    "team_h": 7,
+    "team_a": 9,
+    "kickoff_time": "2027-01-16T12:30:00Z"
+   },
+   {
+    "team_h": 6,
+    "team_a": 20,
+    "kickoff_time": "2027-01-16T15:00:00Z"
+   },
+   {
+    "team_h": 11,
+    "team_a": 1,
+    "kickoff_time": "2027-01-16T15:00:00Z"
+   },
+   {
+    "team_h": 14,
+    "team_a": 8,
+    "kickoff_time": "2027-01-16T15:00:00Z"
+   },
+   {
+    "team_h": 15,
+    "team_a": 18,
+    "kickoff_time": "2027-01-16T15:00:00Z"
+   },
+   {
+    "team_h": 17,
+    "team_a": 10,
+    "kickoff_time": "2027-01-16T15:00:00Z"
+   },
+   {
+    "team_h": 2,
+    "team_a": 16,
+    "kickoff_time": "2027-01-16T17:30:00Z"
+   },
+   {
+    "team_h": 3,
+    "team_a": 12,
+    "kickoff_time": "2027-01-17T14:00:00Z"
+   },
+   {
+    "team_h": 19,
+    "team_a": 13,
+    "kickoff_time": "2027-01-17T16:30:00Z"
+   },
+   {
+    "team_h": 4,
+    "team_a": 5,
+    "kickoff_time": "2027-01-18T20:00:00Z"
+   }
+  ]
+ }
+}

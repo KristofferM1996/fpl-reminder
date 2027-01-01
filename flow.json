@@ -84,35 +84,35 @@
      "type": "Select",
      "inputs": {
       "from": "@body('My_doubtful_players')",
-      "select": "@concat('<tr><td style=\"padding:12px 0;border-bottom:1px solid #dbe2d8\"><b>', item()?['web_name'], '</b><br><span style=\"color:#56635b\">', item()?['news'], '</span></td><td align=\"right\" style=\"padding:12px 0;border-bottom:1px solid #dbe2d8;font-size:18px;color:', if(equals(coalesce(item()?['chance_of_playing_next_round'], 0), 0), '#9b1c1c', '#734600'), '\"><b>', coalesce(item()?['chance_of_playing_next_round'], 0), ' %</b></td></tr>')"
+      "select": "@concat('<tr><td width=\"52\" style=\"padding:14px 0;border-bottom:1px solid #e1e5e0\"><img src=\"https://kristofferm1996.github.io/fpl-reminder/shirts/', item()?['team_code'], '.png\" width=\"37\" height=\"34\" alt=\"\" style=\"display:block\"></td><td style=\"padding:14px 10px 14px 0;border-bottom:1px solid #e1e5e0;font-size:16px\"><b>', item()?['web_name'], '</b><br><span style=\"font-size:14px;color:#5b6a62\">', item()?['news'], '</span></td><td align=\"right\" style=\"padding:14px 0;border-bottom:1px solid #e1e5e0;font-size:20px;white-space:nowrap;color:', if(equals(item()?['chance_of_playing_next_round'], 75), '#7a6810', if(equals(item()?['chance_of_playing_next_round'], 50), '#8f5f0c', if(equals(item()?['chance_of_playing_next_round'], 25), '#a34c12', '#a32a22'))), '\">', coalesce(item()?['chance_of_playing_next_round'], 0), ' %</td></tr>')"
      },
      "runAfter": {"My_doubtful_players": ["Succeeded"]}
     },
-    "Club_pairs": {
+    "Club_list": {
      "type": "Select",
      "inputs": {
       "from": "@body('Get_FPL')?['teams']",
-      "select": "@concat('\"', item()?['id'], '\":\"', item()?['name'], '\"')"
+      "select": "@concat('\"', item()?['id'], '\":{\"name\":\"', item()?['name'], '\",\"code\":', item()?['code'], '}')"
      },
      "runAfter": {}
     },
-    "Club_names": {
+    "Clubs": {
      "type": "Compose",
-     "description": "Fixtures only have club numbers. This makes one object to look the names up in, without a loop.",
-     "inputs": "@json(concat('{', join(body('Club_pairs'), ','), '}'))",
-     "runAfter": {"Club_pairs": ["Succeeded"]}
+     "description": "Fixtures only have club numbers. This makes one object to look up the name and the picture in, without a loop.",
+     "inputs": "@json(concat('{', join(body('Club_list'), ','), '}'))",
+     "runAfter": {"Club_list": ["Succeeded"]}
     },
     "Fixture_lines": {
      "type": "Select",
      "inputs": {
       "from": "@body('Get_fixtures')",
-      "select": "@concat('<tr><td style=\"padding:6px 0;color:#56635b;width:100px\">', if(empty(item()?['kickoff_time']), 'Not decided', convertTimeZone(item()?['kickoff_time'], 'UTC', 'W. Europe Standard Time', 'ddd HH:mm')), '</td><td style=\"padding:6px 0\">', outputs('Club_names')[string(item()?['team_h'])], ' – ', outputs('Club_names')[string(item()?['team_a'])], '</td></tr>')"
+      "select": "@concat('<tr><td width=\"86\" style=\"padding:7px 0;white-space:nowrap;color:#5b6a62\">', if(empty(item()?['kickoff_time']), 'Not decided', convertTimeZone(item()?['kickoff_time'], 'UTC', 'W. Europe Standard Time', 'ddd HH:mm')), '</td><td width=\"38%\" align=\"right\">', outputs('Clubs')[string(item()?['team_h'])]['name'], '</td><td width=\"32\" align=\"center\"><img src=\"https://kristofferm1996.github.io/fpl-reminder/shirts/', outputs('Clubs')[string(item()?['team_h'])]['code'], '.png\" width=\"22\" height=\"20\" alt=\"\" style=\"display:block\"></td><td width=\"32\" align=\"center\"><img src=\"https://kristofferm1996.github.io/fpl-reminder/shirts/', outputs('Clubs')[string(item()?['team_a'])]['code'], '.png\" width=\"22\" height=\"20\" alt=\"\" style=\"display:block\"></td><td>', outputs('Clubs')[string(item()?['team_a'])]['name'], '</td></tr>')"
      },
-     "runAfter": {"Get_fixtures": ["Succeeded"], "Club_names": ["Succeeded"]}
+     "runAfter": {"Get_fixtures": ["Succeeded"], "Clubs": ["Succeeded"]}
     },
     "Email_text": {
      "type": "Compose",
-     "inputs": "@concat('<div style=\"max-width:560px;font-family:Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.4;color:#14201a\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td bgcolor=\"#0f4229\" style=\"padding:24px;color:#ffffff\"><span style=\"color:#b9d8c4\">', first(body('Next_gameweek'))['name'], ' deadline</span><br><b style=\"font-size:26px\">', convertTimeZone(outputs('Deadline'), 'UTC', 'W. Europe Standard Time', 'dddd d MMMM HH:mm'), '</b></td></tr></table><h3 style=\"margin:26px 0 6px;font-size:18px\">Check these players</h3>', if(empty(body('My_player_numbers')), '<p>Your team could not be read. Check it yourself.</p>', if(empty(body('Player_lines')), '<p>Everyone in your team is fit and available.</p>', concat('<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"font-size:15px\">', join(body('Player_lines'), ''), '</table>'))), '<h3 style=\"margin:26px 0 6px;font-size:18px\">Fixtures</h3><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"font-size:15px\">', join(body('Fixture_lines'), ''), '</table><p style=\"margin:26px 0\"><a href=\"https://fantasy.premierleague.com/transfers\" style=\"color:#14703f\"><b>Open my team in FPL</b></a></p></div>')",
+     "inputs": "@concat('<div style=\"max-width:560px;font-family:Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.45;color:#15211c\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td bgcolor=\"#12241d\" style=\"padding:28px 24px 30px;color:#ffffff;border-bottom:2px solid #d6c08e\"><span style=\"color:#d6c08e\">', first(body('Next_gameweek'))['name'], ' deadline</span><br><span style=\"font-family:Segoe UI Light,Segoe UI,Arial,sans-serif;font-weight:300;font-size:28px;line-height:1.4\">', convertTimeZone(outputs('Deadline'), 'UTC', 'W. Europe Standard Time', 'dddd d MMMM HH:mm'), '</span></td></tr></table><h2 style=\"margin:32px 0 6px;font-family:Georgia,serif;font-weight:normal;font-size:21px\">Check these players</h2>', if(empty(body('My_player_numbers')), '<p>Your team could not be read. Check it yourself.</p>', if(empty(body('Player_lines')), '<p>Everyone in your team is fit and available.</p>', concat('<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"font-size:15px\">', join(body('Player_lines'), ''), '</table>'))), '<h2 style=\"margin:32px 0 6px;font-family:Georgia,serif;font-weight:normal;font-size:21px\">Fixtures</h2><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"font-size:15px\">', join(body('Fixture_lines'), ''), '</table><p style=\"margin:30px 0 20px\"><a href=\"https://fantasy.premierleague.com/transfers\" style=\"color:#15211c;text-decoration:none;border-bottom:1px solid #b39a5d;padding-bottom:3px\">Open my team in FPL</a></p></div>')",
      "runAfter": {"Player_lines": ["Succeeded"], "Fixture_lines": ["Succeeded"]}
     },
     "Send_email": {

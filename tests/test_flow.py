@@ -13,10 +13,10 @@ SETTINGS = {"team_id": 7, "email": "me@example.com", "hours_before_deadline": 24
 FPL = {
     "events": [{"id": 18, "name": "Gameweek 18", "is_next": False, "deadline_time": "2026-12-29T18:00:00Z"},
                {"id": 19, "name": "Gameweek 19", "is_next": True, "deadline_time": "2027-01-01T18:30:00Z"}],
-    "teams": [{"id": 1, "name": "Arsenal"}, {"id": 18, "name": "Nott'm Forest"}],
+    "teams": [{"id": 1, "code": 3, "name": "Arsenal"}, {"id": 18, "code": 17, "name": "Nott'm Forest"}],
     "elements": [{"id": 5, "web_name": "Raya", "status": "a", "news": ""},
                  {"id": 6, "web_name": "Wood", "status": "d", "news": "Knock - 75% chance of playing",
-                  "team": 18, "chance_of_playing_next_round": 75},
+                  "team": 18, "team_code": 17, "chance_of_playing_next_round": 75},
                  {"id": 8, "web_name": "Other", "status": "i", "news": "Not in my team"}],
 }
 FIXTURES = [{"team_h": 18, "team_a": 1, "kickoff_time": "2027-01-01T20:00:00Z"},
@@ -48,10 +48,14 @@ def test_the_email():
     assert sent[0]["emailMessage/Importance"] == "Normal"
     text = sent[0]["emailMessage/Body"]
     assert "Friday 1 January 19:30" in text, "Norwegian time, one hour after UTC in winter"
-    assert "<b>Wood</b>" in text and "Knock - 75% chance of playing" in text and "<b>75 %</b>" in text
+    assert "<b>Wood</b>" in text and "Knock - 75% chance of playing" in text and ">75 %<" in text
     assert "Raya" not in text and "Other" not in text
     rows = re.sub("<[^>]+>", "|", text)
-    assert "|Fri 21:00||Nott'm Forest – Arsenal|" in rows and "|Not decided||Arsenal – Nott'm Forest|" in rows
+    rows = re.sub(r"[| ]*\|[| ]*", "|", rows)
+    assert "|Fri 21:00|Nott'm Forest|Arsenal|" in rows and "|Not decided|Arsenal|Nott'm Forest|" in rows
+    pictures = re.findall(r"fpl-reminder/(\w+/\d+\.png)", text)
+    assert pictures == ["shirts/17.png", "shirts/17.png", "shirts/3.png", "shirts/3.png", "shirts/17.png"]
+    assert all((HERE / "site" / picture).exists() for picture in pictures)
 
 
 def test_summer_time():

@@ -10,6 +10,10 @@
 
 The email flow runs in the cloud every morning at 8 and writes to me when the deadline is less than 24 hours away.
 
+## [Injure a player, and see the email change](https://kristofferm1996.github.io/fpl-reminder/)
+
+The page runs the same flow files in your browser, so you do not need a Microsoft account. You can also open each step and see its result.
+
 `Power Automate` · `Power Apps` · `Power Fx` · `REST API` · `JSON` · `Outlook.com` · `Python` · `GitHub Actions`
 
 ## How it works
@@ -29,6 +33,7 @@ The app uses a second flow with the same steps, but it answers the app instead o
 - **If my team cannot be read, the email says so.** It must not say that everyone is fit just because the list is empty.
 - **Norwegian time, also in summer.** FPL gives the time in UTC, and the flow converts it.
 - **No email after the last gameweek**, when there is no next deadline.
+- **The pictures in the email are PNG files on the web page.** Email programs do not show SVG. Each file is named after FPL's own club code, which stays the same every season.
 - **The app does not talk to FPL itself.** The flow gets almost 2 MB from FPL and sends the app only what it shows.
 - **The flows and the app are text files.** [`flow.json`](flow.json), [`app/flow.json`](app/flow.json) and [`app/screen.yaml`](app/screen.yaml) show every step and formula, so changes can be reviewed like other code.
 
@@ -43,6 +48,8 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
+The web page uses the simulator with a small saved copy of FPL's data. `scripts/save_fpl.py` makes a new one. The app on the page is a copy drawn for the web.
+
 The app's screen has no automatic tests. I tried the published app with real data on a PC, not on a phone yet.
 
 ## Use it yourself
@@ -51,6 +58,7 @@ You need a Power Automate license that includes the HTTP action, and a Power App
 
 ## Limits
 
+- The colours for a promoted club must be added in `app/screen.yaml`, and `scripts/make_pictures.py` must run again.
 - FPL shows others the team from the last gameweek. Transfers made after that are not included.
 - After the last gameweek, the app shows an error message until FPL opens the next season.
 - FPL's API is public but has no documentation, so it can change without notice.

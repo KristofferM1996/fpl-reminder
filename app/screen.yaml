@@ -1,14 +1,14 @@
 - Background:
     Control: Rectangle@2.3.0
     Properties:
-      Fill: =RGBA(243, 245, 239, 1)
+      Fill: =RGBA(13, 22, 19, 1)
       Height: =Parent.Height
       Width: =Parent.Width
       BorderThickness: =0
 - Header:
     Control: Image@2.2.3
     Properties:
-      Image: ="data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 244'><defs><linearGradient id='g' x2='1' y2='1'><stop stop-color='#0a2f1e'/><stop offset='1' stop-color='#14703f'/></linearGradient></defs><path fill='url(#g)' d='M0 0h640v244H0z'/><path fill='#ffffff0b' d='M80 0h80v244H80zM240 0h80v244h-80zM400 0h80v244h-80zM560 0h80v244h-80z'/><g fill='none' stroke='#ffffff30' stroke-width='3'><circle cx='640' cy='244' r='130'/><circle cx='640' cy='244' r='4'/><path d='M0 242h640'/></g></svg>")
+      Image: ="data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 244'><path fill='#12241d' d='M0 0h640v244H0z'/><g fill='none' stroke='#d6c08e' stroke-opacity='.28' stroke-width='1.5'><circle cx='640' cy='244' r='96'/><path d='M0 243h640'/></g></svg>")
       X: =0
       Y: =0
       Width: =640
@@ -16,8 +16,8 @@
 - Gameweek:
     Control: Label@2.5.1
     Properties:
-      Text: =If(IsBlank(Deadline), "FPL REMINDER", Upper(Text(Fpl.gameweek)))
-      Color: =RGBA(185, 216, 196, 1)
+      Text: =If(IsBlank(Deadline), "FPL Reminder", Text(Fpl.gameweek))
+      Color: =RGBA(214, 192, 142, 1)
       Size: =15
       FontWeight: =FontWeight.Semibold
       X: =32
@@ -36,8 +36,8 @@
                 Minutes < 2880, RoundDown(Minutes / 60, 0) & " h " & Mod(Minutes, 60) & " min left",
                 RoundDown(Minutes / 1440, 0) & " days left"))
       Color: =RGBA(255, 255, 255, 1)
-      Size: =46
-      FontWeight: =FontWeight.Bold
+      FontWeight: =FontWeight.Lighter
+      Size: =44
       X: =32
       Y: =82
       Width: =600
@@ -81,7 +81,7 @@
             {Club: "Sunderland", Body: "#e0263a", Sleeves: "#e0263a", Stripes: "#ffffff"},
             {Club: "Other", Body: "#8a8f8b", Sleeves: "#8a8f8b", Stripes: "none"});
         ClearCollect(Shirts, ForAll(Kits As Kit, {Club: Kit.Club, Picture: "data:image/svg+xml;utf8," & EncodeUrl(
-            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 42'><g stroke='#00000055' stroke-width='.7' stroke-linejoin='round'><path d='M15 3 2 11l5 9 6-3V8zM31 3l13 8-5 9-6-3V8z' fill='" & Kit.Sleeves &
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 42'><g stroke='#ffffff59' stroke-width='.7' stroke-linejoin='round'><path d='M15 3 2 11l5 9 6-3V8zM31 3l13 8-5 9-6-3V8z' fill='" & Kit.Sleeves &
             "'/><path d='M15 3c3 4 13 4 16 0l3 5-1 32H13L12 8z' fill='" & Kit.Body &
             "'/></g><path d='M16 4.2 18.2 5.6V40H15.4zM21.6 6h2.8v34h-2.8zM27.8 5.6 30 4.2 30.6 40h-2.8z' fill='" & Kit.Stripes &
             "'/><path d='M31 3l3 5-1 32h-5c2-12 2-24 3-37zM33 8l11 3-5 9-6-3z' fill='#00000022'/></svg>")}));
@@ -93,19 +93,23 @@
             Notify("Could not get data from FPL. Try again.", NotificationType.Error));
         Set(Loading, false)
       DisplayMode: =If(Loading, DisplayMode.Disabled, DisplayMode.Edit)
-      Fill: =RGBA(255, 255, 255, 0.12)
+      Fill: =RGBA(0, 0, 0, 0)
       HoverFill: =RGBA(255, 255, 255, 0.25)
       PressedFill: =RGBA(255, 255, 255, 0.35)
-      DisabledFill: =RGBA(255, 255, 255, 0.12)
+      DisabledFill: =RGBA(0, 0, 0, 0)
       Color: =RGBA(255, 255, 255, 1)
       HoverColor: =RGBA(255, 255, 255, 1)
       PressedColor: =RGBA(255, 255, 255, 1)
       DisabledColor: =RGBA(255, 255, 255, 1)
-      BorderThickness: =0
-      RadiusTopLeft: =26
-      RadiusTopRight: =26
-      RadiusBottomLeft: =26
-      RadiusBottomRight: =26
+      BorderThickness: =1
+      BorderColor: =RGBA(214, 192, 142, 0.6)
+      HoverBorderColor: =RGBA(214, 192, 142, 1)
+      PressedBorderColor: =RGBA(214, 192, 142, 1)
+      DisabledBorderColor: =RGBA(214, 192, 142, 0.3)
+      RadiusTopLeft: =6
+      RadiusTopRight: =6
+      RadiusBottomLeft: =6
+      RadiusBottomRight: =6
       Size: =15
       X: =472
       Y: =28
@@ -115,9 +119,9 @@
     Control: Label@2.5.1
     Properties:
       Text: ="Check these players"
-      Color: =RGBA(20, 32, 26, 1)
+      Color: =RGBA(237, 240, 235, 1)
+      Font: =Font.Georgia
       Size: =21
-      FontWeight: =FontWeight.Semibold
       X: =32
       Y: =260
       Width: =576
@@ -125,7 +129,7 @@
 - NoteCard:
     Control: Image@2.2.3
     Properties:
-      Image: ="data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 576 100'><rect x='1' y='1' width='574' height='98' rx='18' fill='#ffffff' stroke='#dbe2d8' stroke-width='2'/></svg>")
+      Image: ="data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 576 100'><rect x='1' y='1' width='574' height='98' rx='8' fill='#14201b' stroke='#293831' stroke-width='1.5'/></svg>")
       Visible: =IsEmpty(Players)
       X: =32
       Y: =312
@@ -139,7 +143,7 @@
             IsBlank(Deadline), "The season is over. There is no next deadline.",
             !Boolean(Fpl.team_found), "Your team could not be read. Check it yourself.",
             "Everyone in your team is fit and available.")
-      Color: =RGBA(86, 99, 91, 1)
+      Color: =RGBA(158, 173, 165, 1)
       Size: =17
       Visible: =IsEmpty(Players)
       X: =52
@@ -162,7 +166,7 @@
       - PlayerCard:
           Control: Image@2.2.3
           Properties:
-            Image: ="data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 576 100'><rect x='1' y='1' width='574' height='98' rx='18' fill='#ffffff' stroke='#dbe2d8' stroke-width='2'/><rect x='456' y='28' width='100' height='44' rx='22' fill='" & If(ThisItem.Chance = 0, "#fde2df", "#ffefc7") & "'/></svg>")
+            Image: ="data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 576 100'><rect x='1' y='1' width='574' height='98' rx='8' fill='#14201b' stroke='#293831' stroke-width='1.5'/></svg>")
             X: =0
             Y: =0
             Width: =576
@@ -179,7 +183,7 @@
           Control: Label@2.5.1
           Properties:
             Text: =ThisItem.Name
-            Color: =RGBA(20, 32, 26, 1)
+            Color: =RGBA(237, 240, 235, 1)
             Size: =18
             FontWeight: =FontWeight.Semibold
             X: =98
@@ -190,7 +194,7 @@
           Control: Label@2.5.1
           Properties:
             Text: =ThisItem.News
-            Color: =RGBA(86, 99, 91, 1)
+            Color: =RGBA(158, 173, 165, 1)
             Size: =14
             VerticalAlign: =VerticalAlign.Top
             PaddingTop: =0
@@ -202,7 +206,7 @@
           Control: Label@2.5.1
           Properties:
             Text: =ThisItem.Chance & " %"
-            Color: =If(ThisItem.Chance = 0, RGBA(155, 28, 28, 1), RGBA(115, 70, 0, 1))
+            Color: =Switch(ThisItem.Chance, 75, RGBA(230, 216, 146, 1), 50, RGBA(232, 188, 104, 1), 25, RGBA(232, 158, 96, 1), RGBA(236, 132, 114, 1))
             Size: =17
             FontWeight: =FontWeight.Bold
             Align: =Align.Center
@@ -214,9 +218,9 @@
     Control: Label@2.5.1
     Properties:
       Text: ="Fixtures"
-      Color: =RGBA(20, 32, 26, 1)
+      Color: =RGBA(237, 240, 235, 1)
+      Font: =Font.Georgia
       Size: =21
-      FontWeight: =FontWeight.Semibold
       X: =32
       Y: =PlayerList.Y + PlayerList.Height + 8
       Width: =576
@@ -226,7 +230,7 @@
     Properties:
       Image: |-
         ="data:image/svg+xml;utf8," & EncodeUrl(
-            "<svg xmlns='http://www.w3.org/2000/svg' width='576' height='" & Self.Height & "'><rect x='1' y='1' width='574' height='" & Self.Height - 2 & "' rx='18' fill='#ffffff' stroke='#dbe2d8' stroke-width='2'/></svg>")
+            "<svg xmlns='http://www.w3.org/2000/svg' width='576' height='" & Self.Height & "'><rect x='1' y='1' width='574' height='" & Self.Height - 2 & "' rx='8' fill='#14201b' stroke='#293831' stroke-width='1.5'/></svg>")
       Visible: =!IsEmpty(Fixtures)
       X: =32
       Y: =FixturesTitle.Y + FixturesTitle.Height + 4
@@ -249,7 +253,7 @@
           Control: Label@2.5.1
           Properties:
             Text: =If(LookUp(Fixtures, Day = ThisItem.Day, Home) = ThisItem.Home, ThisItem.Day, "")
-            Color: =RGBA(86, 99, 91, 1)
+            Color: =RGBA(158, 173, 165, 1)
             Size: =14
             X: =0
             Y: =0
@@ -259,7 +263,7 @@
           Control: Label@2.5.1
           Properties:
             Text: =ThisItem.Home
-            Color: =RGBA(20, 32, 26, 1)
+            Color: =RGBA(237, 240, 235, 1)
             Size: =15
             Align: =Align.Right
             X: =56
@@ -278,7 +282,7 @@
           Control: Label@2.5.1
           Properties:
             Text: =ThisItem.Time
-            Color: =RGBA(20, 32, 26, 1)
+            Color: =RGBA(237, 240, 235, 1)
             Size: =14
             FontWeight: =FontWeight.Semibold
             Align: =Align.Center
@@ -298,7 +302,7 @@
           Control: Label@2.5.1
           Properties:
             Text: =ThisItem.Away
-            Color: =RGBA(20, 32, 26, 1)
+            Color: =RGBA(237, 240, 235, 1)
             Size: =15
             X: =364
             Y: =0

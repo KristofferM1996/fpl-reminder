@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FPL Reminder: injure a player, and see the email change</title>
+<meta name="description" content="An email and an app that warn me about injured players before every Fantasy Premier League deadline. Try the real Power Automate flows in your browser.">
+<meta property="og:title" content="FPL Reminder: injure a player, and see the email change">
+<meta property="og:description" content="Try the real Power Automate flows in your browser.">
+<meta property="og:image" content="https://kristofferm1996.github.io/fpl-reminder/preview.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Injure a player, and see the email change.</h1>
+    <p>In Fantasy Premier League, you must change your team before a deadline. My reminder is an email and an app, built in Power Automate and Power Apps, that tell me which players to check first.</p>
+  </div>
+  <a href="https://github.com/KristofferM1996/fpl-reminder">See the code on GitHub</a>
+</header>
+<p id="message" role="status">Starting the flows in your browser. This takes a few seconds the first time.</p>
+<main hidden>
+  <section id="team" aria-labelledby="team-title">
+    <h2 id="team-title">Tap a player</h2>
+    <p class="help">Each tap lowers the chance of playing, in the steps FPL uses: 75, 50, 25 and 0 %. The last tap is a ban.</p>
+    <div id="pitch"></div>
+    <p id="now" aria-live="polite"></p>
+    <label class="check"><input type="checkbox" id="lost"><span>Pretend that FPL cannot find the team</span></label>
+  </section>
+  <section id="mail" aria-labelledby="mail-title">
+    <h2 id="mail-title">Choose a morning</h2>
+    <p class="help">The flow runs every day at 8, but writes only when the deadline is less than 24 hours away.</p>
+    <div id="days" role="radiogroup" aria-label="Morning"></div>
+    <div id="paper"><p id="subject"></p>
+    <iframe id="letter" title="The email" sandbox="allow-same-origin allow-popups"></iframe>
+    <p id="nothing"></p></div>
+  </section>
+  <section id="phone" aria-labelledby="phone-title">
+    <h2 id="phone-title">The app</h2>
+    <p class="help">The same news, any time.</p>
+    <div id="screen"><div id="top"><p id="gameweek"></p><p id="countdown"></p><p id="deadline"></p></div><div id="news"></div></div>
+  </section>
+  <section id="flow" aria-labelledby="flow-title">
+    <div class="flow-top"><h2 id="flow-title">What the flow just did</h2>
+      <div role="radiogroup" aria-label="Flow" id="which"><label><input type="radio" name="which" value="email" checked><span>The email</span></label><label><input type="radio" name="which" value="app"><span>The app</span></label></div></div>
+    <p class="help">Every step has the same name as in Power Automate. Open one to see its result.</p>
+    <ol id="steps"></ol>
+  </section>
+</main>
+<footer>
+  <p><strong>What is real here.</strong> The steps come from the same two flow files that I import in Power Automate. Microsoft's service cannot run on a web page, so my own simulator runs them in your browser. The email is exactly what the flow writes. The app on this page is a copy of the one in Power Apps, with the same data from the flow.</p>
+  <p>The clubs, the deadline and the fixtures were saved from FPL on 1 January 2027. The eleven are popular players, not my own team. <a href="https://github.com/KristofferM1996/fpl-reminder#how-it-works">See a real run in Power Automate</a></p>
+  <p>Not connected to the Premier League.</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
