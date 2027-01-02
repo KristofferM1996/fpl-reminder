@@ -213,16 +213,17 @@
    },
    "runAfter": {"Is_there_a_next_gameweek": ["Succeeded"]}
   },
-  "Answer_the_app": {
+  "Respond_to_a_Power_App_or_flow": {
    "type": "Response",
    "kind": "PowerApp",
    "inputs": {
-    "statusCode": 200,
-    "body": {"data": "@string(outputs('App_data'))"},
     "schema": {
      "type": "object",
-     "properties": {"data": {"title": "data", "type": "string", "x-ms-content-hint": "TEXT", "x-ms-dynamically-added": true}}
-    }
+     "properties": {"data": {"title": "data", "type": "string", "x-ms-content-hint": "TEXT", "x-ms-dynamically-added": true}},
+     "additionalProperties": {}
+    },
+    "statusCode": 200,
+    "body": {"data": "@{string(outputs('App_data'))}"}
    },
    "runAfter": {"App_data": ["Succeeded"]}
   }

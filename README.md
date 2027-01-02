@@ -18,9 +18,9 @@ The page runs the same flow files in your browser, so you do not need a Microsof
 
 ## How it works
 
-<img src="docs/flow.png" alt="A finished run in Power Automate, where every step has a green tick" width="640">
+<img src="docs/flow.png" alt="A finished run in Power Automate, where every step has a green tick" width="373">
 
-*A real run of the first version. The flow has more steps now.*
+*A real run. The last box holds the steps that find the injuries and send the email.*
 
 1. Get all gameweeks, clubs and players from FPL's public API.
 2. Find the next deadline. Stop here if it is not soon, or if the email is already sent.
@@ -59,7 +59,7 @@ python -m pytest
 
 `scripts/check_page.py` uses the web page in Chrome like a visitor. The web page uses the simulator with a small saved copy of FPL's data. `scripts/save_fpl.py` makes a new one. The app on the page is a copy drawn for the web.
 
-The app's screen has no automatic tests, other than a check that no bracket or text is left open. I tried the first version of the email and the app with real data, and the app only on a PC. The newest changes are tested in the simulator, but not yet in Power Automate and Power Apps.
+The app's screen has no automatic tests, other than a check that no bracket or text is left open. Both flows have run in Power Automate with real data. I ran the email flow twice, and the second run found the first email and sent nothing. I tried the first version of the app, only on a PC. The newest screen is not yet tried in Power Apps.
 
 ## Limits
 
