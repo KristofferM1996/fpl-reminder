@@ -59,7 +59,7 @@ python -m pytest
 
 `scripts/check_page.py` uses the web page in Chrome like a visitor. The web page uses the simulator with a small saved copy of FPL's data. `scripts/save_fpl.py` makes a new one. The app on the page is a copy drawn for the web.
 
-The app's screen has no automatic tests, other than a check that no bracket or text is left open. Both flows have run in Power Automate with real data. I ran the email flow twice, and the second run found the first email and sent nothing. I tried the first version of the app, only on a PC. The newest screen is not yet tried in Power Apps.
+The app's screen has no automatic tests, other than a check that no bracket or text is left open. Both flows have run in Power Automate with real data. I ran the email flow twice, and the second run found the first email and sent nothing. The app is published in Power Apps and shows real data, but I have only tried it on a PC.
 
 ## Limits
 
