@@ -29,11 +29,11 @@
     <label class="check"><input type="checkbox" id="lost"><span>Pretend that FPL cannot find the team</span></label>
   </section>
   <section id="mail" aria-labelledby="mail-title">
-    <h2 id="mail-title">Choose a morning</h2>
-    <p class="help">The flow runs every day at 8, but writes only when the deadline is less than 24 hours away.</p>
-    <div id="days" role="radiogroup" aria-label="Morning"></div>
+    <h2 id="mail-title">Choose a time</h2>
+    <p class="help">The flow runs five times a day, but writes only on the day of the deadline: one email in the morning, and a last check in the last three hours.</p>
+    <div id="days" role="radiogroup" aria-label="Time"></div>
     <div id="paper"><p id="subject"></p>
-    <iframe id="letter" title="The email" sandbox="allow-same-origin allow-popups"></iframe>
+    <iframe id="letter" title="The email" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
     <p id="nothing"></p></div>
   </section>
   <section id="phone" aria-labelledby="phone-title">

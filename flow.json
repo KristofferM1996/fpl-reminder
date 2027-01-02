@@ -6,13 +6,13 @@
   "$authentication": {"defaultValue": {}, "type": "SecureObject"}
  },
  "triggers": {
-  "Every_morning": {
+  "Five_times_a_day": {
    "type": "Recurrence",
    "recurrence": {
     "frequency": "Day",
     "interval": 1,
     "timeZone": "W. Europe Standard Time",
-    "schedule": {"hours": ["8"], "minutes": [0]}
+    "schedule": {"hours": ["8", "11", "14", "17", "20"], "minutes": [0]}
    }
   }
  },
@@ -20,7 +20,7 @@
   "Settings": {
    "type": "Compose",
    "description": "The only box you need to change. A larger number of hours is useful for testing.",
-   "inputs": {"team_id": 0, "email": "you@example.com", "hours_before_deadline": 24},
+   "inputs": {"team_id": 0, "email": "you@example.com", "hours_before_deadline": 14, "hours_before_last_check": 3},
    "runAfter": {}
   },
   "Get_FPL": {
@@ -45,93 +45,239 @@
    "expression": {
     "and": [
      {"greater": ["@ticks(outputs('Deadline'))", "@ticks(utcNow())"]},
-     {"lessOrEquals": ["@ticks(outputs('Deadline'))", "@ticks(addHours(utcNow(), outputs('Settings')['hours_before_deadline']))"]}
+     {
+      "lessOrEquals": ["@ticks(outputs('Deadline'))", "@ticks(addHours(utcNow(), outputs('Settings')['hours_before_deadline']))"]
+     }
     ]
    },
    "actions": {
-    "Get_fixtures": {
-     "type": "Http",
-     "inputs": {
-      "method": "GET",
-      "uri": "https://fantasy.premierleague.com/api/fixtures/",
-      "queries": {"event": "@{first(body('Next_gameweek'))['id']}"}
-     },
-     "runAfter": {}
-    },
-    "Get_my_team": {
-     "type": "Http",
-     "description": "The team as it was in the gameweek before. FPL does not show later transfers to others.",
-     "inputs": {
-      "method": "GET",
-      "uri": "https://fantasy.premierleague.com/api/entry/@{outputs('Settings')['team_id']}/event/@{sub(first(body('Next_gameweek'))['id'], 1)}/picks/"
-     },
-     "runAfter": {}
-    },
-    "My_player_numbers": {
-     "type": "Select",
-     "inputs": {"from": "@coalesce(body('Get_my_team')?['picks'], json('[]'))", "select": "@item()?['element']"},
-     "runAfter": {"Get_my_team": ["Succeeded", "Failed", "TimedOut"]}
-    },
-    "My_doubtful_players": {
-     "type": "Query",
-     "inputs": {
-      "from": "@body('Get_FPL')?['elements']",
-      "where": "@and(contains(body('My_player_numbers'), item()?['id']), not(equals(item()?['status'], 'a')))"
-     },
-     "runAfter": {"My_player_numbers": ["Succeeded"]}
-    },
-    "Player_lines": {
-     "type": "Select",
-     "inputs": {
-      "from": "@body('My_doubtful_players')",
-      "select": "@concat('<tr><td width=\"52\" style=\"padding:14px 0;border-bottom:1px solid #e1e5e0\"><img src=\"https://kristofferm1996.github.io/fpl-reminder/shirts/', item()?['team_code'], '.png\" width=\"37\" height=\"34\" alt=\"\" style=\"display:block\"></td><td style=\"padding:14px 10px 14px 0;border-bottom:1px solid #e1e5e0;font-size:16px\"><b>', item()?['web_name'], '</b><br><span style=\"font-size:14px;color:#5b6a62\">', item()?['news'], '</span></td><td align=\"right\" style=\"padding:14px 0;border-bottom:1px solid #e1e5e0;font-size:20px;white-space:nowrap;color:', if(equals(item()?['chance_of_playing_next_round'], 75), '#7a6810', if(equals(item()?['chance_of_playing_next_round'], 50), '#8f5f0c', if(equals(item()?['chance_of_playing_next_round'], 25), '#a34c12', '#a32a22'))), '\">', coalesce(item()?['chance_of_playing_next_round'], 0), ' %</td></tr>')"
-     },
-     "runAfter": {"My_doubtful_players": ["Succeeded"]}
-    },
-    "Club_list": {
-     "type": "Select",
-     "inputs": {
-      "from": "@body('Get_FPL')?['teams']",
-      "select": "@concat('\"', item()?['id'], '\":{\"name\":\"', item()?['name'], '\",\"code\":', item()?['code'], '}')"
-     },
-     "runAfter": {}
-    },
-    "Clubs": {
+    "Subject": {
      "type": "Compose",
-     "description": "Fixtures only have club numbers. This makes one object to look up the name and the picture in, without a loop.",
-     "inputs": "@json(concat('{', join(body('Club_list'), ','), '}'))",
-     "runAfter": {"Club_list": ["Succeeded"]}
+     "description": "One subject for the first email and one for the last check. The flow looks for it before it sends.",
+     "inputs": "@concat('FPL ', first(body('Next_gameweek'))['name'], if(lessOrEquals(ticks(outputs('Deadline')), ticks(addHours(utcNow(), outputs('Settings')['hours_before_last_check']))), ' last check ', ' deadline '), convertTimeZone(outputs('Deadline'), 'UTC', 'W. Europe Standard Time', 'dddd d MMMM'))",
+     "runAfter": {}
     },
-    "Fixture_lines": {
-     "type": "Select",
-     "inputs": {
-      "from": "@body('Get_fixtures')",
-      "select": "@concat('<tr><td width=\"86\" style=\"padding:7px 0;white-space:nowrap;color:#5b6a62\">', if(empty(item()?['kickoff_time']), 'Not decided', convertTimeZone(item()?['kickoff_time'], 'UTC', 'W. Europe Standard Time', 'ddd HH:mm')), '</td><td width=\"38%\" align=\"right\">', outputs('Clubs')[string(item()?['team_h'])]['name'], '</td><td width=\"32\" align=\"center\"><img src=\"https://kristofferm1996.github.io/fpl-reminder/shirts/', outputs('Clubs')[string(item()?['team_h'])]['code'], '.png\" width=\"22\" height=\"20\" alt=\"\" style=\"display:block\"></td><td width=\"32\" align=\"center\"><img src=\"https://kristofferm1996.github.io/fpl-reminder/shirts/', outputs('Clubs')[string(item()?['team_a'])]['code'], '.png\" width=\"22\" height=\"20\" alt=\"\" style=\"display:block\"></td><td>', outputs('Clubs')[string(item()?['team_a'])]['name'], '</td></tr>')"
-     },
-     "runAfter": {"Get_fixtures": ["Succeeded"], "Clubs": ["Succeeded"]}
-    },
-    "Email_text": {
-     "type": "Compose",
-     "inputs": "@concat('<div style=\"max-width:560px;font-family:Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.45;color:#15211c\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td bgcolor=\"#12241d\" style=\"padding:28px 24px 30px;color:#ffffff;border-bottom:2px solid #d6c08e\"><span style=\"color:#d6c08e\">', first(body('Next_gameweek'))['name'], ' deadline</span><br><span style=\"font-family:Segoe UI Light,Segoe UI,Arial,sans-serif;font-weight:300;font-size:28px;line-height:1.4\">', convertTimeZone(outputs('Deadline'), 'UTC', 'W. Europe Standard Time', 'dddd d MMMM HH:mm'), '</span></td></tr></table><h2 style=\"margin:32px 0 6px;font-family:Georgia,serif;font-weight:normal;font-size:21px\">Check these players</h2>', if(empty(body('My_player_numbers')), '<p>Your team could not be read. Check it yourself.</p>', if(empty(body('Player_lines')), '<p>Everyone in your team is fit and available.</p>', concat('<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"font-size:15px\">', join(body('Player_lines'), ''), '</table>'))), '<h2 style=\"margin:32px 0 6px;font-family:Georgia,serif;font-weight:normal;font-size:21px\">Fixtures</h2><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"font-size:15px\">', join(body('Fixture_lines'), ''), '</table><p style=\"margin:30px 0 20px\"><a href=\"https://fantasy.premierleague.com/transfers\" style=\"color:#15211c;text-decoration:none;border-bottom:1px solid #b39a5d;padding-bottom:3px\">Open my team in FPL</a></p></div>')",
-     "runAfter": {"Player_lines": ["Succeeded"], "Fixture_lines": ["Succeeded"]}
-    },
-    "Send_email": {
+    "Find_earlier_email": {
      "type": "OpenApiConnection",
      "inputs": {
       "host": {
        "connectionName": "shared_outlook",
-       "operationId": "SendEmailV2",
+       "operationId": "GetEmailsV2",
        "apiId": "/providers/Microsoft.PowerApps/apis/shared_outlook"
       },
       "parameters": {
-       "emailMessage/To": "@outputs('Settings')['email']",
-       "emailMessage/Subject": "@concat('FPL deadline ', convertTimeZone(outputs('Deadline'), 'UTC', 'W. Europe Standard Time', 'dddd HH:mm'))",
-       "emailMessage/Body": "@outputs('Email_text')",
-       "emailMessage/Importance": "Normal"
+       "folderPath": "SentItems",
+       "subjectFilter": "@outputs('Subject')",
+       "fetchOnlyUnread": false,
+       "includeAttachments": false,
+       "top": 1
       },
       "authentication": "@parameters('$authentication')"
      },
-     "runAfter": {"Email_text": ["Succeeded"]}
+     "runAfter": {"Subject": ["Succeeded"]}
+    },
+    "Earlier_emails": {
+     "type": "Compose",
+     "inputs": "@length(body('Find_earlier_email')?['value'])",
+     "runAfter": {"Find_earlier_email": ["Succeeded"]}
+    },
+    "Is_it_not_sent": {
+     "type": "If",
+     "description": "If the sent emails cannot be read, two emails are better than none.",
+     "expression": {"and": [{"equals": ["@coalesce(outputs('Earlier_emails'), 0)", 0]}]},
+     "actions": {
+      "Get_fixtures": {
+       "type": "Http",
+       "inputs": {
+        "method": "GET",
+        "uri": "https://fantasy.premierleague.com/api/fixtures/",
+        "queries": {"event": "@{first(body('Next_gameweek'))['id']}"}
+       },
+       "runAfter": {}
+      },
+      "Games": {
+       "type": "Compose",
+       "description": "Has a value only when the fixtures could be read. The injuries are still sent without them.",
+       "inputs": "@body('Get_fixtures')",
+       "runAfter": {"Get_fixtures": ["Succeeded"]}
+      },
+      "Home_clubs": {
+       "type": "Select",
+       "inputs": {"from": "@coalesce(outputs('Games'), json('[]'))", "select": "@item()?['team_h']"},
+       "runAfter": {"Games": ["Succeeded", "Failed", "Skipped"]}
+      },
+      "Away_clubs": {
+       "type": "Select",
+       "inputs": {"from": "@coalesce(outputs('Games'), json('[]'))", "select": "@item()?['team_a']"},
+       "runAfter": {"Games": ["Succeeded", "Failed", "Skipped"]}
+      },
+      "Gameweek_before": {
+       "type": "Compose",
+       "description": "FPL shows others the team from the gameweek before. There is no gameweek 0.",
+       "inputs": "@max(sub(first(body('Next_gameweek'))['id'], 1), 1)",
+       "runAfter": {}
+      },
+      "Get_last_team": {
+       "type": "Http",
+       "inputs": {
+        "method": "GET",
+        "uri": "https://fantasy.premierleague.com/api/entry/@{outputs('Settings')['team_id']}/event/@{outputs('Gameweek_before')}/picks/"
+       },
+       "runAfter": {"Gameweek_before": ["Succeeded"]}
+      },
+      "Squad_gameweek": {
+       "type": "Compose",
+       "description": "A Free Hit team lasts for one gameweek. After that, the team from the gameweek before it is back.",
+       "inputs": "@if(equals(body('Get_last_team')?['active_chip'], 'freehit'), max(sub(outputs('Gameweek_before'), 1), 1), outputs('Gameweek_before'))",
+       "runAfter": {"Get_last_team": ["Succeeded"]}
+      },
+      "Get_my_team": {
+       "type": "Http",
+       "inputs": {
+        "method": "GET",
+        "uri": "https://fantasy.premierleague.com/api/entry/@{outputs('Settings')['team_id']}/event/@{outputs('Squad_gameweek')}/picks/"
+       },
+       "runAfter": {"Squad_gameweek": ["Succeeded"]}
+      },
+      "My_picks": {
+       "type": "Compose",
+       "description": "Has a value only when the team could be read. An error from FPL can be text and not JSON.",
+       "inputs": "@body('Get_my_team')?['picks']",
+       "runAfter": {"Get_my_team": ["Succeeded"]}
+      },
+      "My_player_numbers": {
+       "type": "Select",
+       "inputs": {"from": "@coalesce(outputs('My_picks'), json('[]'))", "select": "@item()?['element']"},
+       "runAfter": {"My_picks": ["Succeeded", "Failed", "Skipped"]}
+      },
+      "Pick_list": {
+       "type": "Select",
+       "inputs": {
+        "from": "@coalesce(outputs('My_picks'), json('[]'))",
+        "select": "@concat('\"', item()?['element'], '\":', string(item()))"
+       },
+       "runAfter": {"My_picks": ["Succeeded", "Failed", "Skipped"]}
+      },
+      "Picks": {
+       "type": "Compose",
+       "description": "One object to look up the captain and the bench in, without a loop.",
+       "inputs": "@json(concat('{', join(body('Pick_list'), ','), '}'))",
+       "runAfter": {"Pick_list": ["Succeeded"]}
+      },
+      "Club_list": {
+       "type": "Select",
+       "inputs": {"from": "@body('Get_FPL')?['teams']", "select": "@concat('\"', item()?['id'], '\":', string(item()))"},
+       "runAfter": {}
+      },
+      "Clubs": {
+       "type": "Compose",
+       "description": "Fixtures only have club numbers. This makes one object to look up the name and the picture in.",
+       "inputs": "@json(concat('{', join(body('Club_list'), ','), '}'))",
+       "runAfter": {"Club_list": ["Succeeded"]}
+      },
+      "My_players": {
+       "type": "Query",
+       "inputs": {"from": "@body('Get_FPL')?['elements']", "where": "@contains(body('My_player_numbers'), item()?['id'])"},
+       "runAfter": {"My_player_numbers": ["Succeeded"]}
+      },
+      "Squad": {
+       "type": "Select",
+       "inputs": {
+        "from": "@body('My_players')",
+        "select": {
+         "name": "@item()?['web_name']",
+         "club": "@outputs('Clubs')?[string(item()?['team'])]?['name']",
+         "picture": "@item()?['team_code']",
+         "role": "@if(equals(outputs('Picks')?[string(item()?['id'])]?['is_captain'], true), 'Captain', if(equals(outputs('Picks')?[string(item()?['id'])]?['is_vice_captain'], true), 'Vice-captain', if(greater(coalesce(outputs('Picks')?[string(item()?['id'])]?['position'], 1), 11), 'Bench', 'Starting')))",
+         "status": "@item()?['status']",
+         "news": "@coalesce(item()?['news'], '')",
+         "chance": "@item()?['chance_of_playing_next_round']",
+         "has_match": "@or(empty(body('Home_clubs')), contains(body('Home_clubs'), item()?['team']), contains(body('Away_clubs'), item()?['team']))"
+        }
+       },
+       "runAfter": {
+        "My_players": ["Succeeded"],
+        "Clubs": ["Succeeded"],
+        "Picks": ["Succeeded"],
+        "Home_clubs": ["Succeeded"],
+        "Away_clubs": ["Succeeded"]
+       }
+      },
+      "My_doubtful_players": {
+       "type": "Query",
+       "inputs": {"from": "@body('Squad')", "where": "@or(not(equals(item()?['status'], 'a')), not(item()?['has_match']))"},
+       "runAfter": {"Squad": ["Succeeded"]}
+      },
+      "Players": {
+       "type": "Select",
+       "inputs": {
+        "from": "@body('My_doubtful_players')",
+        "select": {
+         "name": "@item()?['name']",
+         "club": "@item()?['club']",
+         "picture": "@item()?['picture']",
+         "role": "@item()?['role']",
+         "news": "@if(item()?['has_match'], item()?['news'], concat('No match in this gameweek. ', item()?['news']))",
+         "chance": "@if(item()?['has_match'], item()?['chance'], 0)",
+         "order": "@add(if(equals(item()?['role'], 'Bench'), 1000, 0), if(item()?['has_match'], coalesce(item()?['chance'], 0), 0))"
+        }
+       },
+       "runAfter": {"My_doubtful_players": ["Succeeded"]}
+      },
+      "Sorted_players": {
+       "type": "Compose",
+       "description": "The least likely to play first, and the bench last.",
+       "inputs": "@sort(body('Players'), 'order')",
+       "runAfter": {"Players": ["Succeeded"]}
+      },
+      "Message": {
+       "type": "Compose",
+       "description": "It must not say that everyone is fit when some players are missing.",
+       "inputs": "@if(empty(body('My_player_numbers')), if(equals(first(body('Next_gameweek'))['id'], 1), 'FPL does not show teams before the first deadline. Check yours yourself.', 'Your team could not be read. Check it yourself.'), if(less(length(body('My_players')), length(body('My_player_numbers'))), concat(sub(length(body('My_player_numbers')), length(body('My_players'))), ' of your players could not be checked. Check them yourself.'), if(empty(body('Players')), 'Everyone in your team is fit and available.', '')))",
+       "runAfter": {"Players": ["Succeeded"]}
+      },
+      "Player_lines": {
+       "type": "Select",
+       "inputs": {
+        "from": "@outputs('Sorted_players')",
+        "select": "@concat('<tr><td width=\"52\" style=\"padding:14px 0;border-bottom:1px solid #e1e5e0\"><img src=\"https://kristofferm1996.github.io/fpl-reminder/shirts/', item()?['picture'], '.png\" width=\"37\" height=\"34\" alt=\"\" style=\"display:block\"></td><td style=\"padding:14px 10px 14px 0;border-bottom:1px solid #e1e5e0;font-size:16px\"><b>', replace(replace(replace(coalesce(item()?['name'], ''), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '</b> <span style=\"font-size:14px;color:#5b6a62\">', item()?['role'], '<br>', replace(replace(replace(coalesce(item()?['news'], ''), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '</span></td><td align=\"right\" style=\"padding:14px 0;border-bottom:1px solid #e1e5e0;font-size:20px;white-space:nowrap;color:', if(equals(item()?['chance'], null), '#5b6a62', if(equals(item()?['chance'], 75), '#7a6810', if(equals(item()?['chance'], 50), '#8f5f0c', if(equals(item()?['chance'], 25), '#a34c12', '#a32a22')))), '\">', if(equals(item()?['chance'], null), 'Unknown', concat(item()?['chance'], ' %')), '</td></tr>')"
+       },
+       "runAfter": {"Sorted_players": ["Succeeded"]}
+      },
+      "Fixture_lines": {
+       "type": "Select",
+       "inputs": {
+        "from": "@coalesce(outputs('Games'), json('[]'))",
+        "select": "@concat('<tr><td width=\"86\" style=\"padding:7px 0;white-space:nowrap;color:#5b6a62\">', if(empty(item()?['kickoff_time']), 'Not decided', convertTimeZone(coalesce(item()?['kickoff_time'], '2000-01-01T00:00:00Z'), 'UTC', 'W. Europe Standard Time', 'ddd HH:mm')), '</td><td width=\"38%\" align=\"right\" style=\"padding-right:8px\">', replace(replace(replace(coalesce(outputs('Clubs')?[string(item()?['team_h'])]?['name'], ''), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '</td><td width=\"22\"><img src=\"https://kristofferm1996.github.io/fpl-reminder/shirts/', outputs('Clubs')?[string(item()?['team_h'])]?['code'], '.png\" width=\"22\" height=\"20\" alt=\"\" style=\"display:block\"></td><td width=\"30\" align=\"right\" style=\"padding-left:8px\"><img src=\"https://kristofferm1996.github.io/fpl-reminder/shirts/', outputs('Clubs')?[string(item()?['team_a'])]?['code'], '.png\" width=\"22\" height=\"20\" alt=\"\" style=\"display:block\"></td><td style=\"padding-left:8px\">', replace(replace(replace(coalesce(outputs('Clubs')?[string(item()?['team_a'])]?['name'], ''), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '</td></tr>')"
+       },
+       "runAfter": {"Games": ["Succeeded", "Failed", "Skipped"], "Clubs": ["Succeeded"]}
+      },
+      "Email_text": {
+       "type": "Compose",
+       "inputs": "@concat('<div style=\"max-width:560px;font-family:Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.45;color:#15211c\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td bgcolor=\"#12241d\" style=\"padding:28px 24px 30px;background-color:#12241d;color:#ffffff;border-bottom:2px solid #d6c08e\"><span style=\"color:#d6c08e\">', first(body('Next_gameweek'))['name'], ' deadline</span><br><span style=\"font-family:Segoe UI Light,Segoe UI,Arial,sans-serif;font-weight:300;font-size:28px;line-height:1.4\">', convertTimeZone(outputs('Deadline'), 'UTC', 'W. Europe Standard Time', 'dddd d MMMM HH:mm'), '</span></td></tr></table><h2 style=\"margin:32px 0 6px;font-family:Georgia,serif;font-weight:normal;font-size:21px\">Check these players</h2>', if(empty(outputs('Message')), '', concat('<p>', outputs('Message'), '</p>')), if(empty(body('Player_lines')), '', concat('<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"font-size:15px\">', join(body('Player_lines'), ''), '</table>')), if(empty(body('My_player_numbers')), '', concat('<p style=\"font-size:14px;color:#5b6a62\">Based on your gameweek ', coalesce(outputs('Squad_gameweek'), 0), ' squad. Later transfers are not included.</p>')), '<h2 style=\"margin:32px 0 6px;font-family:Georgia,serif;font-weight:normal;font-size:21px\">Fixtures</h2>', if(empty(body('Fixture_lines')), '<p>The fixtures could not be read.</p>', concat('<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"font-size:15px\">', join(body('Fixture_lines'), ''), '</table>')), '<p style=\"margin:30px 0 20px\"><a href=\"https://fantasy.premierleague.com/transfers\" style=\"color:#15211c;text-decoration:none;border-bottom:1px solid #b39a5d;padding-bottom:3px\">Open my team in FPL</a></p></div>')",
+       "runAfter": {"Message": ["Succeeded"], "Player_lines": ["Succeeded"], "Fixture_lines": ["Succeeded"]}
+      },
+      "Send_email": {
+       "type": "OpenApiConnection",
+       "inputs": {
+        "host": {
+         "connectionName": "shared_outlook",
+         "operationId": "SendEmailV2",
+         "apiId": "/providers/Microsoft.PowerApps/apis/shared_outlook"
+        },
+        "parameters": {
+         "emailMessage/To": "@outputs('Settings')['email']",
+         "emailMessage/Subject": "@concat(outputs('Subject'), ' ', convertTimeZone(outputs('Deadline'), 'UTC', 'W. Europe Standard Time', 'HH:mm'))",
+         "emailMessage/Body": "@outputs('Email_text')",
+         "emailMessage/Importance": "Normal"
+        },
+        "authentication": "@parameters('$authentication')"
+       },
+       "runAfter": {"Email_text": ["Succeeded"]}
+      }
+     },
+     "else": {"actions": {}},
+     "runAfter": {"Earlier_emails": ["Succeeded", "Failed", "Skipped"]}
     }
    },
    "else": {"actions": {}},

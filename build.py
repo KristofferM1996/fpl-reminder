@@ -50,7 +50,7 @@ def package(definition, name, description, uses_outlook):
             "connectionReferences": {"shared_outlook": {"connectionName": "shared-outlook-1", "source": "Embedded",
                                                         "id": API, "tier": "NotSpecified"}}
             if uses_outlook else {},
-            "flowFailureAlertSubscribed": False, "isManaged": False},
+            "flowFailureAlertSubscribed": True, "isManaged": False},
     }
     folder = f"Microsoft.Flow/flows/{flow}"
     return {
@@ -62,9 +62,16 @@ def package(definition, name, description, uses_outlook):
     }
 
 
+def team_number(text):
+    if not text.isdecimal() or int(text) == 0:
+        raise argparse.ArgumentTypeError("the team number must be a whole number above 0")
+    return int(text)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Make a Power Automate package")
-    parser.add_argument("--team", type=int, required=True, help="the number in the address of your FPL points page")
+    parser.add_argument("--team", type=team_number, required=True,
+                        help="the number in the address of your FPL points page")
     args = parser.parse_args()
     folder = HERE / "output"
     folder.mkdir(exist_ok=True)

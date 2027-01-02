@@ -4,7 +4,7 @@
 
 **An email before every Fantasy Premier League deadline, and a phone app, that tell me who in my team is injured.**
 
-The email flow runs in the cloud every morning at 8 and writes to me when the deadline is less than 24 hours away.
+On the day of a deadline, I get one email in the morning and a last check in the last three hours. The flow runs in the cloud, so my PC can be off.
 
 ## [Injure a player, and see the email change](https://kristofferm1996.github.io/fpl-reminder/)
 
@@ -20,12 +20,14 @@ The page runs the same flow files in your browser, so you do not need a Microsof
 
 <img src="docs/flow.png" alt="A finished run in Power Automate, where every step has a green tick" width="640">
 
-1. Get all gameweeks, clubs and players from FPL's public API.
-2. Find the next deadline. Stop here if it is not soon.
-3. Get my team and the fixtures, and keep the players who are injured, doubtful or suspended.
-4. Write the email and send it.
+*A real run of the first version. The flow has more steps now.*
 
-The app uses a second flow with the same steps, but it answers the app instead of sending an email. The app asks for new data when it opens and when I tap **Refresh**. A timer keeps the countdown moving in between.
+1. Get all gameweeks, clubs and players from FPL's public API.
+2. Find the next deadline. Stop here if it is not soon, or if the email is already sent.
+3. Get my team and the fixtures, and keep the players who are injured, doubtful, suspended or without a match.
+4. Write the email and send it. The least likely to play come first, and the bench last.
+
+The app uses a second flow with the same steps, but it answers the app instead of sending an email. The app asks for new data when it opens and when I tap **Refresh**. A timer keeps the countdown moving in between, and gets the next gameweek when the deadline has passed.
 
 ## Try it
 
@@ -34,7 +36,10 @@ You need a Power Automate licence that includes the HTTP action, and a Power App
 ## Choices worth explaining
 
 - **No loops.** `Filter array` and `Select` go through all the players in one step each. A loop would use one action for every player.
-- **If my team cannot be read, the email says so.** It must not say that everyone is fit just because the list is empty.
+- **It must not say that everyone is fit when it does not know.** The email says so if my team cannot be read, or if some of the players are missing from FPL's list. An unknown chance is shown as unknown, not as 0 %.
+- **The injuries are sent even if the fixtures cannot be read.**
+- **The flow runs five times a day, but sends each email once.** It looks for the subject in my sent emails first. If the run at 8 fails, the next one tries again.
+- **After a Free Hit, it uses the team from before it.** A Free Hit team lasts for only one gameweek.
 - **Norwegian time, also in summer.** FPL gives the time in UTC, and the flow converts it.
 - **No email after the last gameweek**, when there is no next deadline.
 - **The pictures in the email are PNG files on the web page.** Email programs do not show SVG. Each file is named after FPL's own club code, which stays the same every season.
@@ -43,7 +48,7 @@ You need a Power Automate licence that includes the HTTP action, and a Power App
 
 ## Tests
 
-A flow is hard to test in Power Automate, because you would have to wait for a real deadline. [`simulate.py`](simulate.py) runs the same flow files on a PC with made-up data and any date. It knows only what these flows use, and stops if it meets something else. The tests cover the cases above.
+A flow is hard to test in Power Automate, because you would have to wait for a real deadline. [`simulate.py`](simulate.py) runs the same flow files on a PC with made-up data and any date. It knows only what these flows use, and stops if it meets something else. The tests cover the cases above, and what happens when FPL does not answer.
 
 The simulator is my own copy of how Power Automate behaves, so it does not replace a real run. The picture of the flow shows a real one. To run the tests:
 
@@ -52,15 +57,15 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-The web page uses the simulator with a small saved copy of FPL's data. `scripts/save_fpl.py` makes a new one. The app on the page is a copy drawn for the web.
+`scripts/check_page.py` uses the web page in Chrome like a visitor. The web page uses the simulator with a small saved copy of FPL's data. `scripts/save_fpl.py` makes a new one. The app on the page is a copy drawn for the web.
 
-The app's screen has no automatic tests. I tried the published app with real data on a PC, not on a phone yet.
+The app's screen has no automatic tests, other than a check that no bracket or text is left open. I tried the first version of the email and the app with real data, and the app only on a PC. The newest changes are tested in the simulator, but not yet in Power Automate and Power Apps.
 
 ## Limits
 
-- The colours for a promoted club must be added in `app/screen.yaml`, and `scripts/make_pictures.py` must run again.
-- FPL shows others the team from the last gameweek. Transfers made after that are not included.
-- After the last gameweek, the app shows an error message until FPL opens the next season.
+- The colours for a promoted club must be added in `app/screen.yaml`, and `scripts/make_pictures.py` must run again. Until then, the app shows a grey shirt and the email has no picture. GitHub checks this every week.
+- FPL shows others the team from the last gameweek. Transfers made after that are not included, and both the email and the app say which gameweek the team is from.
+- Before the first deadline of a season, FPL does not show any teams. The email then asks me to check mine myself.
 - FPL's API is public but has no documentation, so it can change without notice.
 - The flows and the app stop when the trials end, unless there is a licence.
 

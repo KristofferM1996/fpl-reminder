@@ -9,5 +9,5 @@ const python = await loadPyodide({ indexURL: `${site}/pyodide/` });
 python.unpackArchive(new Uint8Array(await readFile(`${site}/program.zip`)), 'zip', { extractDir: '/app' });
 python.runPython("import sys; sys.path.insert(0, '/app')\nfrom demo_site import playground");
 const { emails, app } = JSON.parse(python.runPython('playground.run("{}", 2)'));
-if (emails.join() !== 'false,false,true,false' || app.fixtures.length === 0) throw new Error(`Unexpected answer: ${emails}`);
-console.log('The demo works: one email, on the morning of the deadline');
+if (emails.join() !== 'false,false,true,true,false' || app.fixtures.length === 0) throw new Error(`Unexpected answer: ${emails}`);
+console.log('The demo works: two emails, both on the day of the deadline');

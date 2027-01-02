@@ -22,10 +22,12 @@ def main():
         page = browser.new_page(viewport={"width": 1500, "height": 1300}, device_scale_factor=2)
         page.goto("http://localhost:8126/")
         page.wait_for_selector("main:not([hidden])", timeout=60000)
-        players = page.locator("#pitch button")
-        for number, taps in ((9, 2), (3, 5)):
+        # The page starts with the captain at 75 %. Two more taps give 25 %. Five taps are a ban for a defender.
+        defender = page.locator("#pitch .row:nth-child(2) button").last
+        for player, taps in ((page.locator("#pitch .c75"), 2), (defender, 5)):
+            player = player.element_handle()
             for _ in range(taps):
-                players.nth(number).click()
+                player.click()
         page.add_style_tag(content="#phone{width:360px}#news{min-height:0!important}")
         page.wait_for_timeout(1500)
         app = page.locator("#screen").screenshot()

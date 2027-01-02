@@ -30,20 +30,25 @@ PROGRAM += ("demo_site/__init__.py", "demo_site/playground.py", "demo_site/fpl.j
 
 
 def get_python() -> None:
-    folder = OUT / "pyodide"
-    if folder.exists():
+    folder, done = OUT / "pyodide", OUT / "pyodide" / "checksum.txt"
+    if done.exists() and done.read_text() == SHA512:
         return
     with urllib.request.urlopen(PYODIDE, timeout=60) as answer:
         data = answer.read()
     if base64.b64encode(hashlib.sha512(data).digest()).decode() != SHA512:
         raise SystemExit("Pyodide does not have the expected checksum")
+    shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
     with tarfile.open(fileobj=io.BytesIO(data)) as package:
         for name in NEEDED:
             (folder / name).write_bytes(package.extractfile(f"package/{name}").read())
+    done.write_text(SHA512)  # last, so that a build that was stopped starts again
 
 
 def build() -> None:
+    for old in OUT.glob("*"):  # files that are no longer in site/ must not be published
+        if old.name != "pyodide":
+            shutil.rmtree(old) if old.is_dir() else old.unlink()
     get_python()
     shutil.copytree(ROOT / "site", OUT, dirs_exist_ok=True)
     with zipfile.ZipFile(OUT / "program.zip", "w", zipfile.ZIP_DEFLATED) as package:
