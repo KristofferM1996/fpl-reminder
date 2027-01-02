@@ -8,10 +8,12 @@
 - Header:
     Control: Image@2.2.3
     Properties:
-      Image: ="data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 244'><path fill='#12241d' d='M0 0h640v244H0z'/><g fill='none' stroke='#d6c08e' stroke-opacity='.28' stroke-width='1.5'><circle cx='640' cy='244' r='96'/><path d='M0 243h640'/></g></svg>")
+      Image: |-
+        ="data:image/svg+xml;utf8," & EncodeUrl(
+            "<svg xmlns='http://www.w3.org/2000/svg' width='" & Self.Width & "' height='244'><rect width='100%' height='244' fill='#12241d'/><g fill='none' stroke='#d6c08e' stroke-opacity='.28' stroke-width='1.5'><circle cx='100%' cy='244' r='96'/><path d='M0 243h" & Self.Width & "'/></g></svg>")
       X: =0
       Y: =0
-      Width: =640
+      Width: =Parent.Width
       Height: =244
 - Gameweek:
     Control: Label@2.5.1
@@ -22,25 +24,27 @@
       FontWeight: =FontWeight.Semibold
       X: =32
       Y: =30
-      Width: =400
+      Width: =Parent.Width - 240
       Height: =46
 - Countdown:
     Control: Label@2.5.1
     Properties:
       Text: |-
-        =With({Minutes: DateDiff(Coalesce(CurrentTime, Now()), Deadline, TimeUnit.Minutes)},
-            If(
+        =With({Seconds: DateDiff(Coalesce(CurrentTime, Now()), Deadline, TimeUnit.Seconds)},
+            With({Minutes: RoundDown(Seconds / 60, 0)}, If(
+                IsBlank(Fpl), If(Failed, "No data", "Loading"),
                 IsBlank(Deadline), "No deadline",
-                Minutes <= 0, "Deadline passed",
+                Seconds <= 0, "Deadline passed",
+                Minutes < 1, "Less than 1 min left",
                 Minutes < 60, Minutes & " min left",
                 Minutes < 2880, RoundDown(Minutes / 60, 0) & " h " & Mod(Minutes, 60) & " min left",
-                RoundDown(Minutes / 1440, 0) & " days left"))
+                RoundDown(Minutes / 1440, 0) & " days left")))
       Color: =RGBA(255, 255, 255, 1)
       FontWeight: =FontWeight.Lighter
       Size: =44
       X: =32
       Y: =82
-      Width: =600
+      Width: =Parent.Width - 40
       Height: =88
 - DeadlineText:
     Control: Label@2.5.1
@@ -50,7 +54,7 @@
       Size: =18
       X: =32
       Y: =172
-      Width: =540
+      Width: =Parent.Width - 100
       Height: =46
 - Refresh:
     Control: Classic/Button@2.2.0
@@ -58,7 +62,9 @@
       Text: =If(Loading, "Loading", "Refresh")
       OnSelect: |-
         =Set(Loading, true);
-        ClearCollect(Kits,
+        Set(CurrentTime, Now());
+        Set(LastTry, Now());
+        If(IsEmpty(Shirts), ClearCollect(Kits,
             {Club: "Arsenal", Body: "#e02b2b", Sleeves: "#ffffff", Stripes: "none"},
             {Club: "Aston Villa", Body: "#7a1f3d", Sleeves: "#9cc9ee", Stripes: "none"},
             {Club: "Bournemouth", Body: "#d32432", Sleeves: "#161616", Stripes: "#161616"},
@@ -84,13 +90,16 @@
             "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 42'><g stroke='#ffffff59' stroke-width='.7' stroke-linejoin='round'><path d='M15 3 2 11l5 9 6-3V8zM31 3l13 8-5 9-6-3V8z' fill='" & Kit.Sleeves &
             "'/><path d='M15 3c3 4 13 4 16 0l3 5-1 32H13L12 8z' fill='" & Kit.Body &
             "'/></g><path d='M16 4.2 18.2 5.6V40H15.4zM21.6 6h2.8v34h-2.8zM27.8 5.6 30 4.2 30.6 40h-2.8z' fill='" & Kit.Stripes &
-            "'/><path d='M31 3l3 5-1 32h-5c2-12 2-24 3-37zM33 8l11 3-5 9-6-3z' fill='#00000022'/></svg>")}));
-        IfError(
-            Set(Fpl, ParseJSON(FPLAppData.Run().data));
+            "'/><path d='M31 3l3 5-1 32h-5c2-12 2-24 3-37zM33 8l11 3-5 9-6-3z' fill='#00000022'/></svg>")})));
+        Set(Answer, IfError(FPLAppData.Run().data, ""));
+        Set(Failed, IsBlank(Answer));
+        If(Failed,
+            Notify("Could not get data from FPL. Try again.", NotificationType.Error),
+            Set(Fpl, ParseJSON(Answer));
             Set(Deadline, If(IsBlank(Fpl.deadline), Blank(), DateTimeValue(Text(Fpl.deadline))));
-            ClearCollect(Players, ForAll(Table(Fpl.players), {Name: Text(ThisRecord.Value.name), Club: Text(ThisRecord.Value.club), News: Text(ThisRecord.Value.news), Chance: Value(ThisRecord.Value.chance)}));
-            ClearCollect(Fixtures, ForAll(Table(Fpl.fixtures) As Game, With({Start: Text(Game.Value.kickoff)}, {Home: Text(Game.Value.home), Away: Text(Game.Value.away), Day: If(Start = "", "", Text(DateTimeValue(Start), "ddd", "en-GB")), Time: If(Start = "", "TBC", Text(DateTimeValue(Start), "hh:mm", "en-GB"))}))),
-            Notify("Could not get data from FPL. Try again.", NotificationType.Error));
+            ClearCollect(Players, ForAll(Table(Fpl.players), {Name: Text(ThisRecord.Value.name), Club: Text(ThisRecord.Value.club), Role: Text(ThisRecord.Value.role), News: Text(ThisRecord.Value.news), Chance: Value(ThisRecord.Value.chance)}));
+            ClearCollect(Fixtures, ForAll(Table(Fpl.fixtures) As Game, With({Start: Text(Game.Value.kickoff)}, {Home: Text(Game.Value.home), Away: Text(Game.Value.away), Date: If(Start = "", "", Text(DateTimeValue(Start), "yyyy-mm-dd", "en-GB")), Day: If(Start = "", "", Text(DateTimeValue(Start), "ddd", "en-GB")), Time: If(Start = "", "TBC", Text(DateTimeValue(Start), "hh:mm", "en-GB"))})));
+            Set(Updated, Now()));
         Set(Loading, false)
       DisplayMode: =If(Loading, DisplayMode.Disabled, DisplayMode.Edit)
       Fill: =RGBA(0, 0, 0, 0)
@@ -111,7 +120,7 @@
       RadiusBottomLeft: =6
       RadiusBottomRight: =6
       Size: =15
-      X: =472
+      X: =Parent.Width - 168
       Y: =28
       Width: =136
       Height: =52
@@ -124,71 +133,84 @@
       Size: =21
       X: =32
       Y: =260
-      Width: =576
+      Width: =Parent.Width - 64
       Height: =48
+- SquadNote:
+    Control: Label@2.5.1
+    Properties:
+      Text: |-
+        =If(Failed && !IsBlank(Updated), "Could not update. This is from " & Text(Updated, "ddd hh:mm", "en-GB") & ".",
+            IsBlank(Updated), "",
+            If(IsBlank(Fpl.squad_gameweek), "", "Your gameweek " & Value(Fpl.squad_gameweek) & " squad. ") & "Updated " & Text(Updated, "hh:mm", "en-GB") & ".")
+      Color: =If(Failed, RGBA(232, 188, 104, 1), RGBA(158, 173, 165, 1))
+      Size: =14
+      X: =32
+      Y: =304
+      Width: =Parent.Width - 64
+      Height: =36
 - NoteCard:
     Control: Image@2.2.3
     Properties:
-      Image: ="data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 576 100'><rect x='1' y='1' width='574' height='98' rx='8' fill='#14201b' stroke='#293831' stroke-width='1.5'/></svg>")
-      Visible: =IsEmpty(Players)
+      Image: ="data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' width='" & Self.Width & "' height='" & Self.Height & "'><rect x='1' y='1' width='" & Self.Width - 2 & "' height='" & Self.Height - 2 & "' rx='8' fill='#14201b' stroke='#293831' stroke-width='1.5'/></svg>")
+      Visible: =PlayersNote.Visible
       X: =32
-      Y: =312
-      Width: =576
+      Y: =344
+      Width: =Parent.Width - 64
       Height: =100
 - PlayersNote:
     Control: Label@2.5.1
     Properties:
       Text: |-
-        =If(IsBlank(Fpl), "Getting the latest news from FPL.",
-            IsBlank(Deadline), "The season is over. There is no next deadline.",
-            !Boolean(Fpl.team_found), "Your team could not be read. Check it yourself.",
-            "Everyone in your team is fit and available.")
+        =If(IsBlank(Fpl) && Failed, "Could not get data from FPL. Check your team yourself.",
+            IsBlank(Fpl), "Getting the latest news from FPL.",
+            Text(Fpl.message))
       Color: =RGBA(158, 173, 165, 1)
       Size: =17
-      Visible: =IsEmpty(Players)
+      Visible: =IsEmpty(Players) || !IsBlank(Text(Fpl.message))
       X: =52
-      Y: =312
-      Width: =536
+      Y: =344
+      Width: =Parent.Width - 104
       Height: =100
 - PlayerList:
     Control: Gallery@2.15.0
     Variant: Vertical
     Properties:
       Items: =Players
+      Visible: =!IsEmpty(Players)
       X: =32
-      Y: =312
-      Width: =576
-      Height: =Max(1, Min(CountRows(Players), 5)) * 108
-      TemplateSize: =108
+      Y: =If(PlayersNote.Visible, 452, 344)
+      Width: =Parent.Width - 64
+      Height: =Min(CountRows(Players), 4) * 124
+      TemplateSize: =124
       TemplatePadding: =0
-      ShowScrollbar: =CountRows(Players) > 5
+      ShowScrollbar: =CountRows(Players) > 4
     Children:
       - PlayerCard:
           Control: Image@2.2.3
           Properties:
-            Image: ="data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 576 100'><rect x='1' y='1' width='574' height='98' rx='8' fill='#14201b' stroke='#293831' stroke-width='1.5'/></svg>")
+            Image: ="data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' width='" & Self.Width & "' height='" & Self.Height & "'><rect x='1' y='1' width='" & Self.Width - 2 & "' height='" & Self.Height - 2 & "' rx='8' fill='#14201b' stroke='#293831' stroke-width='1.5'/></svg>")
             X: =0
             Y: =0
-            Width: =576
-            Height: =100
+            Width: =Parent.TemplateWidth
+            Height: =116
       - PlayerShirt:
           Control: Image@2.2.3
           Properties:
             Image: =Coalesce(LookUp(Shirts, Club = ThisItem.Club, Picture), LookUp(Shirts, Club = "Other", Picture))
             X: =18
-            Y: =20
+            Y: =28
             Width: =66
             Height: =60
       - PlayerName:
           Control: Label@2.5.1
           Properties:
-            Text: =ThisItem.Name
+            Text: =ThisItem.Name & If(ThisItem.Role = "Starting", "", " (" & Lower(ThisItem.Role) & ")")
             Color: =RGBA(237, 240, 235, 1)
             Size: =18
             FontWeight: =FontWeight.Semibold
             X: =98
             Y: =8
-            Width: =350
+            Width: =Parent.TemplateWidth - 226
             Height: =38
       - PlayerNews:
           Control: Label@2.5.1
@@ -200,19 +222,19 @@
             PaddingTop: =0
             X: =98
             Y: =46
-            Width: =350
-            Height: =50
+            Width: =Parent.TemplateWidth - 226
+            Height: =68
       - PlayerChance:
           Control: Label@2.5.1
           Properties:
-            Text: =ThisItem.Chance & " %"
-            Color: =Switch(ThisItem.Chance, 75, RGBA(230, 216, 146, 1), 50, RGBA(232, 188, 104, 1), 25, RGBA(232, 158, 96, 1), RGBA(236, 132, 114, 1))
+            Text: =If(IsBlank(ThisItem.Chance), "Unknown", ThisItem.Chance & " %")
+            Color: =If(IsBlank(ThisItem.Chance), RGBA(158, 173, 165, 1), Switch(ThisItem.Chance, 75, RGBA(230, 216, 146, 1), 50, RGBA(232, 188, 104, 1), 25, RGBA(232, 158, 96, 1), RGBA(236, 132, 114, 1)))
             Size: =17
             FontWeight: =FontWeight.Bold
             Align: =Align.Center
-            X: =456
-            Y: =28
-            Width: =100
+            X: =Parent.TemplateWidth - 128
+            Y: =36
+            Width: =120
             Height: =44
 - FixturesTitle:
     Control: Label@2.5.1
@@ -222,20 +244,31 @@
       Font: =Font.Georgia
       Size: =21
       X: =32
-      Y: =PlayerList.Y + PlayerList.Height + 8
-      Width: =576
+      Y: =If(IsEmpty(Players), 452, PlayerList.Y + PlayerList.Height + 8)
+      Width: =Parent.Width - 64
       Height: =48
 - FixtureCard:
     Control: Image@2.2.3
     Properties:
       Image: |-
         ="data:image/svg+xml;utf8," & EncodeUrl(
-            "<svg xmlns='http://www.w3.org/2000/svg' width='576' height='" & Self.Height & "'><rect x='1' y='1' width='574' height='" & Self.Height - 2 & "' rx='8' fill='#14201b' stroke='#293831' stroke-width='1.5'/></svg>")
+            "<svg xmlns='http://www.w3.org/2000/svg' width='" & Self.Width & "' height='" & Self.Height & "'><rect x='1' y='1' width='" & Self.Width - 2 & "' height='" & Self.Height - 2 & "' rx='8' fill='#14201b' stroke='#293831' stroke-width='1.5'/></svg>")
       Visible: =!IsEmpty(Fixtures)
       X: =32
       Y: =FixturesTitle.Y + FixturesTitle.Height + 4
-      Width: =576
-      Height: =Min(CountRows(Fixtures) * 44 + 20, Parent.Height - Self.Y - 16)
+      Width: =Parent.Width - 64
+      Height: =Max(108, Min(CountRows(Fixtures) * 44 + 20, Parent.Height - Self.Y - 16))
+- FixturesNote:
+    Control: Label@2.5.1
+    Properties:
+      Text: ="The fixtures could not be read."
+      Color: =RGBA(158, 173, 165, 1)
+      Size: =17
+      Visible: =IsEmpty(Fixtures) && !IsBlank(Deadline)
+      X: =32
+      Y: =FixturesTitle.Y + FixturesTitle.Height + 4
+      Width: =Parent.Width - 64
+      Height: =48
 - FixtureList:
     Control: Gallery@2.15.0
     Variant: Vertical
@@ -243,7 +276,7 @@
       Items: =Fixtures
       X: =48
       Y: =FixtureCard.Y + 10
-      Width: =544
+      Width: =Parent.Width - 96
       Height: =FixtureCard.Height - 20
       TemplateSize: =44
       TemplatePadding: =0
@@ -252,7 +285,7 @@
       - FixtureDay:
           Control: Label@2.5.1
           Properties:
-            Text: =If(LookUp(Fixtures, Day = ThisItem.Day, Home) = ThisItem.Home, ThisItem.Day, "")
+            Text: =If(LookUp(Fixtures, Date = ThisItem.Date, Home) = ThisItem.Home, ThisItem.Day, "")
             Color: =RGBA(158, 173, 165, 1)
             Size: =14
             X: =0
@@ -266,15 +299,15 @@
             Color: =RGBA(237, 240, 235, 1)
             Size: =15
             Align: =Align.Right
-            X: =56
+            X: =60
             Y: =0
-            Width: =160
+            Width: =Parent.TemplateWidth / 2 - 116
             Height: =44
       - HomeShirt:
           Control: Image@2.2.3
           Properties:
             Image: =Coalesce(LookUp(Shirts, Club = ThisItem.Home, Picture), LookUp(Shirts, Club = "Other", Picture))
-            X: =220
+            X: =Parent.TemplateWidth / 2 - 52
             Y: =7
             Width: =33
             Height: =30
@@ -286,7 +319,7 @@
             Size: =14
             FontWeight: =FontWeight.Semibold
             Align: =Align.Center
-            X: =256
+            X: =Parent.TemplateWidth / 2 - 16
             Y: =0
             Width: =68
             Height: =44
@@ -294,7 +327,7 @@
           Control: Image@2.2.3
           Properties:
             Image: =Coalesce(LookUp(Shirts, Club = ThisItem.Away, Picture), LookUp(Shirts, Club = "Other", Picture))
-            X: =327
+            X: =Parent.TemplateWidth / 2 + 55
             Y: =7
             Width: =33
             Height: =30
@@ -304,9 +337,9 @@
             Text: =ThisItem.Away
             Color: =RGBA(237, 240, 235, 1)
             Size: =15
-            X: =364
+            X: =Parent.TemplateWidth / 2 + 92
             Y: =0
-            Width: =180
+            Width: =Parent.TemplateWidth / 2 - 92
             Height: =44
 - Clock:
     Control: Timer@2.1.0
@@ -314,5 +347,7 @@
       AutoStart: =true
       Repeat: =true
       Duration: =10000
-      OnTimerEnd: =Set(CurrentTime, Now())
+      OnTimerEnd: |-
+        =Set(CurrentTime, Now());
+        If(!Loading && !IsBlank(Deadline) && Now() >= Deadline && DateDiff(LastTry, Now(), TimeUnit.Minutes) >= 5, Select(Refresh))
       Visible: =false

@@ -20,14 +20,17 @@ def get(path):
 
 def main():
     fpl = get("bootstrap-static/")
-    first = next(event["id"] for event in fpl["events"] if event["is_next"])
+    first = next((event["id"] for event in fpl["events"] if event["is_next"]), None)
+    if first is None:
+        raise SystemExit("FPL has no next gameweek now. The saved copy is not changed.")
     places, clubs, players = Counter({1: 1, 2: 4, 3: 4, 4: 2}), Counter(), []
     for player in sorted(fpl["elements"], key=lambda p: -float(p["selected_by_percent"])):
         if places[player["element_type"]] and clubs[player["team"]] < 3:
             places[player["element_type"]] -= 1
             clubs[player["team"]] += 1
             players.append({key: player[key] for key in ("id", "web_name", "team", "team_code", "element_type")})
-    gameweeks = (first, first + 1)
+    # Only one in the last gameweek.
+    gameweeks = [event["id"] for event in fpl["events"] if event["id"] in (first, first + 1)]
     data = {
         "events": [{key: event[key] for key in ("id", "name", "deadline_time")}
                    for event in fpl["events"] if event["id"] in gameweeks],
