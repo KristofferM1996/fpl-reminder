@@ -38,7 +38,6 @@ Power Automate can email you when a flow fails. Check that this is on in the det
 ## 3. The app
 
 1. Import `output/fpl-app-data.zip` in the same way, and turn the flow on. It needs no connection.
-2. Open the flow, delete its last step and add **Respond to a Power App or flow** with a text output called `data`. Choose **fx** (Expression) for its value, and write `string(outputs('App_data'))`. Power Apps did not accept the imported step when I built this.
-3. Make a blank phone app in Power Apps, and add the flow `FPLAppData` under **Power Automate**.
-4. Copy everything in `app/screen.yaml`, select **Screen1** and press Ctrl+V. Set `OnVisible` on Screen1 to `Select(Refresh)`.
-5. Choose **Preview** to try the app. Save and publish it when it works.
+2. Make a blank phone app in Power Apps, and add the flow `FPLAppData` under **Power Automate**. If Power Apps does not accept the flow, open it, delete its last step and add **Respond to a Power App or flow** with a text output called `data`. Choose **fx** (Expression) for its value, and write `string(outputs('App_data'))`.
+3. Copy everything in `app/screen.yaml`, select **Screen1** and press Ctrl+V. Set `OnVisible` on Screen1 to `Select(Refresh)`.
+4. Choose **Preview** to try the app. Save and publish it when it works.
